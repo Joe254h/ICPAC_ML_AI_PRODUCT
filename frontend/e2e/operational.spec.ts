@@ -253,13 +253,16 @@ test("past weeks are forecast and verified, and the correlation map appears", as
   await expect(
     observed.getByRole("img", { name: /Rainfall observed by CHIRPS/ }),
   ).toBeVisible({ timeout: 60_000 });
-  // Each map's caption: what it shows, then its mean, RMSE and MAE on a line below.
+  // Each map's caption on a line below what it shows: the forecast's mean and scores, then
+  // what was observed, the wettest country and how far that was from the forecast.
   const metrics = observed.locator(".caption-metrics");
   await expect(metrics).toHaveCount(2);
-  for (const line of await metrics.all())
-    await expect(line).toHaveText(
-      /^Mean [\d.]+ mm · RMSE [\d.]+ mm · MAE [\d.]+ mm$/,
-    );
+  await expect(metrics.first()).toHaveText(
+    /^Mean [\d.]+ mm · off by [\d.]+ mm on average \(MAE\) · RMSE [\d.]+ mm( · correlation -?[\d.]+)?$/,
+  );
+  await expect(metrics.last()).toHaveText(
+    /^Mean [\d.]+ mm( · wettest [A-Za-z ]+ \([\d.]+ mm\))? · ([\d.]+ mm (less|more) than forecast|as much as forecast)$/,
+  );
   await expect(observed.getByText(/\(against /)).toHaveCount(0);
   // Under the maps: the week's means and scores, and its chance of a wet week.
   await expect(
