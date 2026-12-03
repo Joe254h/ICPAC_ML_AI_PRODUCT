@@ -1,7 +1,7 @@
 "use client";
 /**
- * Home: this week's outlook first. A full-width live map of the Week-2 forecast with its
- * headline, the key figures, every member state at a glance and the weekly bulletin.
+ * Home: this week's outlook first. The forecast period and the bulletin's headline beside
+ * the live map, the week in plain figures, the member states ranked, and the bulletin.
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -13,7 +13,9 @@ import {
   RAIN_CLASSES,
   useForecastHover,
 } from "@/components/forecast-map";
-import CountryCards from "@/components/country-cards";
+import { rainColour } from "@/components/country-cards";
+import { countrySlug } from "@/features/routes";
+import { useTheme } from "@/lib/theme";
 import { useApp } from "@/components/shell";
 import { LinkButton, Skeleton } from "@/components/ui";
 import { day, num, runTime, weekPeriod } from "@/lib/format";
@@ -45,14 +47,15 @@ function useBulletin(detail?: ForecastDetail) {
 
 // ------------------------------------------------------------------ hero
 
-/** Room for the outlook panel: the region sits to its right on wide screens. */
-/** The key figures overlap the bottom of the hero on wide screens; the panel and the
- * legend keep their own space clear (``data-map-reserve``). */
-function heroPadding() {
-  const width = typeof window === "undefined" ? 1440 : window.innerWidth;
-  const bottom = width < 900 ? 16 : 70;
-  return { top: 16, bottom, left: 16, right: 16 };
-}
+/** Legend labels as short ranges: "<1", "1–10" … ">200". */
+const LEGEND = RAIN_CLASSES.map(([colour, label]) => [
+  colour,
+  label
+    .replace(" mm", "")
+    .replace("Below ", "<")
+    .replace("Above ", ">")
+    .replace(" – ", "–"),
+]) as [string, string][];
 
 function OutlookHero({
   latest,
@@ -63,6 +66,7 @@ function OutlookHero({
 }) {
   const detail = latest.data;
   const [chosen, setChosen] = useState<Variant | null>(null);
+  const [theme] = useTheme();
   const layer = detail ? (chosen ?? primaryOf(detail)) : "mbc";
   const hover = useForecastHover(
     detail ?? ({ countries: [] } as unknown as ForecastDetail),
@@ -74,26 +78,26 @@ function OutlookHero({
 
   if (!detail || !detail.overlay_bounds || !detail.overlays)
     return (
-      <section className="outlook-hero still">
-        <div className="wrap outlook-inner">
-          <div className="outlook-panel" data-map-reserve="left top">
-            <p className="outlook-eyebrow">
-              Week-2 rainfall outlook · days 8–14
+      <section className="front">
+        <div className="wrap front-grid">
+          <div className="front-text">
+            <p className="front-kicker">
+              Week-2 rainfall outlook, days 8 to 14
             </p>
             {latest.loading ? (
               <>
                 <h1>Loading this week&apos;s outlook…</h1>
-                <Skeleton height={90} className="dark" />
+                <Skeleton height={90} />
               </>
             ) : latest.status === 404 ? (
               <>
                 <h1>The first forecast is on its way</h1>
-                <p className="outlook-text">
+                <p className="front-lead">
                   This week&apos;s outlook appears here as soon as the newest
                   ECMWF ensemble has been downloaded and the forecast issued.
                 </p>
-                <div className="outlook-actions">
-                  <LinkButton href="/data/runs" variant="amber">
+                <div className="front-actions">
+                  <LinkButton href="/data/runs" variant="green">
                     <Play size={17} /> Run the weekly cycle
                   </LinkButton>
                 </div>
@@ -101,14 +105,14 @@ function OutlookHero({
             ) : (
               <>
                 <h1>The outlook could not be loaded</h1>
-                <p className="outlook-text">
+                <p className="front-lead">
                   The forecast service did not answer. It may be starting up;
                   try again in a minute.
                 </p>
-                <div className="outlook-actions">
+                <div className="front-actions">
                   <button
                     type="button"
-                    className="btn btn-amber"
+                    className="btn btn-green"
                     onClick={latest.reload}
                   >
                     Try again
@@ -123,86 +127,94 @@ function OutlookHero({
 
   const available = new Set(layersOf(detail));
   return (
-    <section className="outlook-hero" aria-label="This week's rainfall outlook">
-      <RainMap
-        theme="dark"
-        overlay={detail.overlays[layer] ?? Object.values(detail.overlays)[0]}
-        bounds={detail.overlay_bounds}
-        hover={hover}
-        credit={FORECAST_CREDIT}
-        padding={{ west: 0.5, east: 0.5, south: 0.5, north: 0.5 }}
-        fitPadding={heroPadding()}
-        className="outlook-map"
-      >
-        <div className="wrap outlook-inner">
-          <div className="outlook-panel" data-map-reserve="left top">
-            <p className="outlook-eyebrow">
-              Week-2 rainfall outlook · days 8–14
+    <section className="front" aria-label="This week's rainfall outlook">
+      <div className="wrap front-grid">
+        <div className="front-text">
+          <p className="front-kicker">Week-2 rainfall outlook, days 8 to 14</p>
+          <h1>{weekPeriod(detail.valid_start, detail.valid_end)}</h1>
+          <p className="front-meta">
+            ECMWF ensemble of {runTime(detail.initialization)}, issued{" "}
+            {day(detail.generation_time)}
+          </p>
+          {now && (
+            <p className="front-note">
+              Issued by the earlier model. Forecasts are now made by{" "}
+              {now.model_name ?? "a newer model"}.{" "}
+              <Link href="/data/runs">Run the weekly cycle</Link>
             </p>
-            <h1>{weekPeriod(detail.valid_start, detail.valid_end)}</h1>
-            <p className="outlook-meta">
-              ECMWF ensemble of {runTime(detail.initialization)} · issued{" "}
-              {day(detail.generation_time)}
+          )}
+          {headline?.text[0] && (
+            <p className="front-lead">
+              <Lead text={headline.text[0]} lead={headline.leads?.[0]} />
             </p>
-            {now && (
-              <p className="outlook-note">
-                Issued by the earlier model. Forecasts are now made by{" "}
-                {now.model_name ?? "a newer model"}.{" "}
-                <Link href="/data/runs">Run the weekly cycle</Link>
-              </p>
-            )}
-            {headline?.text[0] && (
-              <p className="outlook-text">
-                <Lead text={headline.text[0]} lead={headline.leads?.[0]} />
-              </p>
-            )}
-            <div className="segmented" role="group" aria-label="Forecast layer">
-              {LAYERS.map(({ key, short }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={layer === key}
-                  disabled={!available.has(key)}
-                  title={available.has(key) ? short : `${short}: in progress`}
-                  onClick={() => setChosen(key)}
-                >
-                  {short}
-                  {!available.has(key) && <small>in progress</small>}
-                </button>
-              ))}
-            </div>
-            <div className="outlook-actions">
-              <LinkButton href="/forecasts" variant="amber">
-                Explore the forecast <ArrowRight size={17} />
-              </LinkButton>
-              <LinkButton href="/bulletin" variant="ghost-light">
-                <FileText size={17} /> Read the bulletin
-              </LinkButton>
-            </div>
+          )}
+          <div
+            className="segmented light"
+            role="group"
+            aria-label="Forecast layer"
+          >
+            {LAYERS.map(({ key, short }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={layer === key}
+                disabled={!available.has(key)}
+                title={available.has(key) ? short : `${short}: in progress`}
+                onClick={() => setChosen(key)}
+              >
+                {short}
+                {!available.has(key) && <small>in progress</small>}
+              </button>
+            ))}
+          </div>
+          <div className="front-actions">
+            <LinkButton href="/forecasts" variant="green">
+              Open the forecast map
+            </LinkButton>
+            <LinkButton href="/bulletin" variant="outline">
+              <FileText size={17} /> Read the bulletin
+            </LinkButton>
           </div>
         </div>
-        <div className="outlook-legend" data-map-reserve="right bottom">
-          <LegendBar
-            title="Week-2 total rainfall"
-            unit="mm"
-            classes={RAIN_CLASSES.map(([colour, label]) => [
-              colour,
-              label
-                .replace(" mm", "")
-                .replace("Below ", "<")
-                .replace("Above ", ">")
-                .replace(" – ", "–"),
-            ])}
+        <figure className="front-map">
+          <RainMap
+            key={theme}
+            theme={theme}
+            overlay={
+              detail.overlays[layer] ?? Object.values(detail.overlays)[0]
+            }
+            bounds={detail.overlay_bounds}
+            hover={hover}
+            credit={FORECAST_CREDIT}
+            padding={{ west: 0.5, east: 0.5, south: 0.5, north: 0.5 }}
+            fitPadding={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            className="front-map-canvas"
           />
-        </div>
-      </RainMap>
+          <figcaption>
+            <LegendBar
+              title="Total rainfall"
+              unit="mm per week"
+              classes={LEGEND}
+            />
+          </figcaption>
+        </figure>
+      </div>
     </section>
   );
 }
 
-// ------------------------------------------------------------------ figures
+// ------------------------------------------------------------------ readout
 
-function KeyFigures({ detail }: { detail: ForecastDetail }) {
+const MONTH = (month: number) =>
+  new Date(Date.UTC(2000, month - 1, 1)).toLocaleString("en-GB", {
+    month: "long",
+    timeZone: "UTC",
+  });
+
+/** This week in plain words: how much, where, how close such forecasts usually are, and
+ * when the week is checked. The usual miss is the mean absolute error of the frozen
+ * 2022–2024 check, never this week's. */
+function Readout({ detail }: { detail: ForecastDetail }) {
   const layer = primaryOf(detail);
   const rows = detail.countries.filter((r) => r[layer]);
   const wettest = [...rows].sort(
@@ -211,50 +223,67 @@ function KeyFigures({ detail }: { detail: ForecastDetail }) {
   const peak = [...rows].sort(
     (a, b) => (b[layer]?.max_mm ?? 0) - (a[layer]?.max_mm ?? 0),
   )[0];
+  const means = detail.interpretation.domain_mean_mm;
+  const error = detail.typical_error;
+  const scores = error?.layers[layer];
+  const usual = scores?.month?.mae ?? scores?.all.mae;
   const verified = detail.verification_status === "available";
   const end = new Date(new Date(detail.valid_end).getTime() + 2 * 86_400_000);
   return (
-    <section className="figures-band" aria-label="Key figures">
-      <div className="wrap figures">
-        <div className="figure-tile">
-          <span className="figure-label">Regional mean</span>
-          <span className="figure-value">
-            {num(detail.interpretation.domain_mean_mm[layer])}
-            <small>mm</small>
-          </span>
-          <span className="figure-hint">
-            Area average over the eleven member states
-          </span>
-        </div>
-        {wettest && (
-          <div className="figure-tile">
-            <span className="figure-label">Wettest country</span>
-            <span className="figure-value">{wettest.country}</span>
-            <span className="figure-hint">
-              Mean {num(wettest[layer]?.mean_mm)} mm
-            </span>
-          </div>
-        )}
-        {peak && (
-          <div className="figure-tile">
-            <span className="figure-label">Highest local total</span>
-            <span className="figure-value">
-              {num(peak[layer]?.max_mm, 0)}
+    <section className="readout-band" aria-label="This week in figures">
+      <div className="wrap">
+        <div className="readout">
+          <div>
+            <span>Average rain next week</span>
+            <b>
+              {num(means[layer])}
               <small>mm</small>
+            </b>
+            <span>
+              {layer !== "raw" && means.raw != null
+                ? `across the 11 countries; the uncorrected model said ${num(means.raw)} mm`
+                : "across the 11 countries"}
             </span>
-            <span className="figure-hint">In {peak.country}</span>
           </div>
-        )}
-        <div className="figure-tile">
-          <span className="figure-label">Verification</span>
-          <span className="figure-value small">
-            {verified ? "Verified" : "Awaiting CHIRPS"}
-          </span>
-          <span className="figure-hint">
-            {verified
-              ? "Scored against observed rainfall"
-              : `Expected from ${day(end.toISOString())}`}
-          </span>
+          {wettest && (
+            <div>
+              <span>Wettest country</span>
+              <b>{wettest.country}</b>
+              <span>{num(wettest[layer]?.mean_mm)} mm on average</span>
+            </div>
+          )}
+          {peak && (
+            <div>
+              <span>Wettest spot</span>
+              <b>
+                {num(peak[layer]?.max_mm, 0)}
+                <small>mm</small>
+              </b>
+              <span>in {peak.country}</span>
+            </div>
+          )}
+          {usual != null && error && (
+            <div title={`${error.label}. ${error.note}`}>
+              <span>Usually off by</span>
+              <b>
+                about {num(usual, 0)}
+                <small>mm</small>
+              </b>
+              <span>
+                in a typical place, for forecasts issued in{" "}
+                {scores?.month ? MONTH(error.month) : "any month"} (2022–2024)
+              </span>
+            </div>
+          )}
+          <div>
+            <span>Checked against rainfall</span>
+            <b>{verified ? "Done" : `From ${day(end.toISOString())}`}</b>
+            <span>
+              {verified
+                ? "this week has been scored against CHIRPS"
+                : "when CHIRPS satellite rainfall covers the week"}
+            </span>
+          </div>
         </div>
       </div>
     </section>
@@ -263,24 +292,53 @@ function KeyFigures({ detail }: { detail: ForecastDetail }) {
 
 // ------------------------------------------------------------------ countries
 
-function CountryOutlook({ detail }: { detail: ForecastDetail }) {
+function CountryRanking({ detail }: { detail: ForecastDetail }) {
+  const layer = primaryOf(detail);
+  const rows = detail.countries
+    .filter((r) => r[layer])
+    .sort((a, b) => (b[layer]?.mean_mm ?? 0) - (a[layer]?.mean_mm ?? 0));
+  const top = Math.max(...rows.map((r) => r[layer]?.mean_mm ?? 0), 1);
   return (
-    <section className="section">
-      <div className="wrap">
-        <div className="section-head">
-          <div>
-            <p className="kicker-text">Member states</p>
-            <h2 className="section-title left">Country outlook</h2>
-            <p className="section-sub left">
-              Mean Week-2 rainfall of each member state, wettest first. Open a
-              country for its map and range.
-            </p>
-          </div>
+    <section className="section ranking">
+      <div className="wrap ranking-grid">
+        <div>
+          <h2 className="section-title left">Rain by country</h2>
+          <p className="section-sub left">
+            Average over each member state, wettest first. Each bar takes the
+            colour of its rainfall class on the map.
+          </p>
           <Link className="link-amber" href="/countries">
             All member states <ArrowRight size={15} />
           </Link>
         </div>
-        <CountryCards detail={detail} />
+        <ol className="ranking-list">
+          {rows.map((row) => {
+            const stats = row[layer]!;
+            return (
+              <li key={row.country}>
+                <Link
+                  href={`/countries/${countrySlug(row.country)}?id=${encodeURIComponent(detail.forecast_id)}`}
+                  className="country-card country-row"
+                  title={`Up to ${num(stats.max_mm, 0)} mm locally`}
+                >
+                  <span className="country-name">{row.country}</span>
+                  <span className="country-bar" aria-hidden>
+                    <span
+                      style={{
+                        width: `${Math.max(4, (100 * stats.mean_mm) / top)}%`,
+                        background: rainColour(stats.mean_mm),
+                      }}
+                    />
+                  </span>
+                  <span className="country-value">
+                    {num(stats.mean_mm)}
+                    <small>mm</small>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
@@ -351,8 +409,8 @@ export default function Home() {
   return (
     <>
       <OutlookHero latest={latest} bulletin={bulletin} />
-      {latest.data && <KeyFigures detail={latest.data} />}
-      {latest.data && <CountryOutlook detail={latest.data} />}
+      {latest.data && <Readout detail={latest.data} />}
+      {latest.data && <CountryRanking detail={latest.data} />}
       {latest.data && (
         <BulletinPreview detail={latest.data} bulletin={bulletin} />
       )}

@@ -1281,10 +1281,6 @@ select.input,
 }
 
 /* ------------------------------------------------------------------ footer */
-@media (max-width: 1000px) {
-}
-@media (max-width: 560px) {
-}
 .site-footer {
   background: var(--green-950);
   color: rgba(255, 255, 255, 0.7);
@@ -3039,102 +3035,6 @@ select.input,
   margin-top: 22px;
 }
 
-/* the outlook hero: the live map, full width, under the header */
-.outlook-hero {
-  position: relative;
-  height: clamp(560px, 76vh, 820px);
-  background: #0c1a14;
-  overflow: hidden;
-}
-.outlook-hero.still {
-  background:
-    linear-gradient(90deg, rgba(6, 22, 14, 0.82), rgba(6, 22, 14, 0.25)),
-    url("/images/hero-eastern-africa.webp") center 40% / cover no-repeat;
-  display: flex;
-  align-items: center;
-}
-.outlook-hero .map-shell {
-  height: 100%;
-  border-radius: 0;
-  box-shadow: none;
-  background: #0c1a14;
-}
-.outlook-inner {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-}
-.outlook-hero.still .outlook-inner {
-  position: relative;
-}
-.outlook-panel {
-  pointer-events: auto;
-  width: min(460px, 100%);
-  padding: 28px 28px 24px;
-  border-radius: 12px;
-  color: #fff;
-  background: rgba(8, 26, 18, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-.outlook-eyebrow {
-  margin: 0 0 12px;
-  font: 600 12px var(--font-body);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--amber);
-}
-.outlook-panel h1 {
-  color: #fff;
-  font: 700 clamp(28px, 3.2vw, 40px) / 1.1 var(--font-heading);
-  letter-spacing: -0.025em;
-}
-/* on the dark map the main action keeps ICPAC's amber */
-.outlook-hero .btn-amber {
-  background: var(--amber);
-  color: #1f1500;
-}
-.outlook-hero .btn-amber:hover:not(:disabled) {
-  background: #f0b53a;
-  color: #1f1500;
-}
-.outlook-meta {
-  margin: 10px 0 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
-}
-.outlook-note {
-  margin: 12px 0 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--amber);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.86);
-}
-.outlook-note a {
-  color: #ffd27a;
-  font-weight: 600;
-}
-.outlook-text {
-  margin: 18px 0 0;
-  font-size: 15.5px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
-}
-.outlook-text strong {
-  color: #fff;
-}
-.outlook-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-}
 .segmented {
   display: flex;
   margin-top: 22px;
@@ -3177,37 +3077,10 @@ select.input,
   cursor: not-allowed;
   color: rgba(255, 255, 255, 0.45);
 }
-.outlook-legend {
-  position: absolute;
-  right: 18px;
-  bottom: 96px;
-  z-index: 4;
-}
+
 /* on wide screens the key stands upright at the right edge, wettest on top, so the map
    keeps its width */
-@media (min-width: 901px) {
-  .outlook-legend .legend-bar {
-    width: 150px;
-  }
-  .outlook-legend .legend-bar-row {
-    flex-direction: column-reverse;
-    gap: 3px;
-  }
-  .outlook-legend .legend-bar-class {
-    flex-direction: row;
-    min-width: 0;
-    gap: 10px;
-  }
-  .outlook-legend .legend-bar-class span {
-    flex: none;
-    width: 24px;
-    height: 14px;
-  }
-}
-/* keep the map credit clear of the key figures that overlap the hero */
-.outlook-hero .maplibregl-ctrl-bottom-right {
-  bottom: 58px;
-}
+
 .legend-bar {
   padding: 12px 14px 10px;
   border-radius: 8px;
@@ -3297,49 +3170,6 @@ select.input,
 .skeleton.dark {
   background: rgba(255, 255, 255, 0.08);
   margin-top: 16px;
-}
-
-/* key figures, overlapping the hero's lower edge */
-.figures-band {
-  position: relative;
-  z-index: 3;
-  margin-top: -54px;
-}
-.figures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-.figure-tile {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: 0 10px 28px rgba(23, 33, 27, 0.1);
-  border: 1px solid var(--line);
-}
-.figure-label {
-  font: 500 13px var(--font-body);
-  color: var(--muted);
-}
-.figure-value {
-  font: 650 27px/1.2 var(--font-heading);
-  color: var(--ink);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.figure-value.small {
-  font-size: 24px;
-}
-.figure-value small {
-  font: 600 15px var(--font-body);
-  color: var(--muted);
-  margin-left: 4px;
-}
-.figure-hint {
-  font-size: 13.5px;
-  color: var(--muted);
 }
 
 /* why it can be trusted: the claims, each with its figure and its evidence */
@@ -3641,50 +3471,11 @@ select.input,
   }
 }
 @media (max-width: 900px) {
-  .outlook-hero {
-    height: auto;
-  }
-  .outlook-hero .map-shell {
-    height: 620px;
-  }
-  .outlook-inner {
-    position: relative;
-    inset: auto;
-    display: block;
-    padding: 0;
-  }
-  .outlook-hero:not(.still) .outlook-inner {
-    position: absolute;
-    top: 12px;
-    left: 0;
-    right: 0;
-  }
-  .outlook-hero.still {
-    padding: 48px 0;
-  }
-  .outlook-panel {
-    padding: 22px 20px;
-  }
-  .outlook-hero:not(.still) .outlook-text,
-  .outlook-hero:not(.still) .outlook-meta {
-    display: none;
-  }
-  .outlook-legend {
-    left: 12px;
-    right: 12px;
-    bottom: 48px;
-  }
-  .outlook-hero .maplibregl-ctrl-bottom-right {
-    bottom: 0;
-  }
   .legend-bar-class {
     min-width: 0;
     flex: 1;
   }
-  .figures-band {
-    margin-top: 20px;
-  }
-  .figures,
+
   .country-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3702,18 +3493,6 @@ select.input,
   }
 }
 @media (max-width: 600px) {
-  .figures {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .figure-value {
-    font-size: 26px;
-  }
-  .outlook-hero:not(.still) .outlook-panel h1 {
-    font-size: 26px;
-  }
-  .outlook-hero:not(.still) .outlook-actions {
-    display: none;
-  }
   .legend-bar-class small {
     font-size: 9.5px;
   }
@@ -4304,7 +4083,6 @@ ol.lifecycle li:not(:last-child)::after {
 /* Labels read as words, not as shouted tags above every heading. */
 .eyebrow,
 .kicker-text,
-.outlook-eyebrow,
 .dropdown-label,
 .workspace-label {
   text-transform: none;
@@ -4322,4 +4100,279 @@ h2,
 .section-figures {
   margin-top: 20px;
   gap: 20px;
+}
+
+/* A map caption's figures, on a line of their own under what the map shows. */
+.caption-metrics {
+  display: block;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ front page */
+/* A public weather service: white ground, one sans family (Instrument Sans, condensed for
+ * headings and figures; Noto for Ge'ez and Arabic script), flat panels with a hairline and
+ * no shadow, ICPAC green only for actions, the rainfall classes as the only bright colour. */
+:root {
+  --font-heading:
+    "Instrument Sans", "Noto Sans Ethiopic", "Noto Sans Arabic", system-ui,
+    sans-serif;
+  --font-body:
+    "Instrument Sans", "Noto Sans Ethiopic", "Noto Sans Arabic", "Segoe UI",
+    system-ui, sans-serif;
+  --shadow-card: none;
+  --radius-card: 8px;
+  --mist: #f2f5f3;
+}
+:root:not([data-theme="dark"]) {
+  --ground: #ffffff;
+  --line: #dfe5e1;
+  --line-strong: #c9d3cd;
+  --ink: #102a20;
+}
+:root[data-theme="dark"] {
+  --mist: #16221c;
+}
+h1,
+h2,
+.section-title,
+.card-title {
+  font-stretch: 80%;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.front {
+  padding: 40px 0 8px;
+}
+.front-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+.front-text {
+  padding-top: 20px;
+}
+.front-kicker {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.front-text h1 {
+  margin: 0;
+  font-size: clamp(44px, 5.6vw, 76px);
+  font-stretch: 75%;
+  line-height: 0.96;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.front-meta {
+  margin: 14px 0 24px;
+  color: var(--muted);
+}
+.front-note {
+  margin: -8px 0 20px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--amber);
+  background: var(--amber-50);
+  color: var(--amber-text);
+  font-size: 14.5px;
+}
+.front-lead {
+  max-width: 34em;
+  margin: 0 0 26px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.front-lead strong {
+  font-weight: 650;
+}
+.front-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.front-map {
+  margin: 0;
+  padding: 16px 16px 14px;
+  border-radius: 8px;
+  background: var(--mist);
+}
+.front-map .map-shell {
+  height: clamp(420px, 46vw, 600px);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.front-map figcaption {
+  margin-top: 14px;
+}
+.front-map .legend-bar {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.front-map .legend-bar-title {
+  font: 600 13px var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.front-map .legend-bar-class {
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+}
+.front-map .legend-bar-class span {
+  height: 10px;
+  border-radius: 0;
+}
+.front-map .legend-bar-class small {
+  color: var(--muted);
+  opacity: 1;
+  font-size: 12.5px;
+}
+
+/* the week in plain figures: one ruled strip, no cards */
+.readout-band {
+  padding: 36px 0 8px;
+}
+.readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5em, 1fr));
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+.readout > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 18px 22px;
+  border-left: 1px solid var(--line);
+}
+.readout > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.readout span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.readout b {
+  font: 650 30px/1.15 var(--font-heading);
+  font-stretch: 78%;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.readout b small {
+  margin-left: 3px;
+  font: 500 15px var(--font-body);
+  color: var(--muted);
+}
+
+/* rain by country: a ranked list in two columns, bars in the rainfall classes */
+.ranking-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 48px;
+}
+.ranking-grid .link-amber {
+  display: inline-flex;
+  margin-top: 6px;
+}
+.ranking-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 48px;
+}
+.ranking-list li {
+  break-inside: avoid;
+}
+.country-card.country-row {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) 5.2em;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.country-card.country-row:hover .country-name {
+  color: var(--action);
+  text-decoration: underline;
+}
+.country-row .country-name {
+  font: 500 15.5px var(--font-body);
+}
+.country-row .country-bar {
+  height: 12px;
+  border-radius: 2px;
+  background: var(--mist);
+}
+.country-row .country-bar span {
+  border-radius: 2px;
+}
+.country-row .country-value {
+  font: 650 17px var(--font-body);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .front {
+    padding-top: 24px;
+  }
+  .front-grid,
+  .ranking-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .front-text {
+    padding-top: 0;
+  }
+  .front-map .map-shell {
+    height: 440px;
+  }
+}
+@media (max-width: 640px) {
+  .ranking-list {
+    columns: 1;
+  }
+  .readout > div {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .readout > div:first-child {
+    border-top: 0;
+  }
+  .front-map {
+    padding: 10px 10px 12px;
+  }
+  .front-map .legend-bar-class small {
+    font-size: 10.5px;
+  }
+}
+.front .segmented.light {
+  display: inline-flex;
+  background: var(--surface);
+  box-shadow: none;
+}
+.front .segmented.light button {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  white-space: nowrap;
 }

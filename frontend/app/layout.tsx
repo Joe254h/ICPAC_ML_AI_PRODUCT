@@ -31,7 +31,7 @@ export default function Layout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500..700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+Ethiopic:wght@400..700&family=Noto+Sans+Arabic:wght@400..700&display=swap"
         />
       </head>
       <body>
