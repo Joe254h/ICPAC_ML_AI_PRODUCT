@@ -249,10 +249,19 @@ function Sources({ sources }: { sources: Source[] }) {
   );
 }
 
-/** Who wrote an answer: the AI assistant, or the checked fixed sentences. */
+/** A model id in words: claude-sonnet-5-5 → Claude Sonnet 5.5; others as given. */
+export function modelName(id: string): string {
+  const claude = /^claude-([a-z]+)-(\d+(?:-\d+)?)$/.exec(id);
+  if (!claude) return id;
+  const family = claude[1][0].toUpperCase() + claude[1].slice(1);
+  return `Claude ${family} ${claude[2].replace("-", ".")}`;
+}
+
+/** Who wrote an answer: the AI model (named), or the checked fixed sentences. */
 function answerSource(message: ChatMessage): string | null {
   if (message.fallback || message.provider === "fixed")
     return "Checked forecast figures";
+  if (message.model) return `Written by ${modelName(message.model)}`;
   if (message.provider) return "Written by the AI assistant";
   return null;
 }

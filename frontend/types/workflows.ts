@@ -29,6 +29,8 @@ export type ChatMessage = {
   created_at?: string;
   attachments?: ChatAttachment[];
   provider?: string;
+  /** The model that wrote the answer, e.g. claude-sonnet-5-5. */
+  model?: string | null;
   fallback?: string | null;
   /** Why the assistant did not answer, in words. */
   fallback_reason?: string | null;

@@ -33,9 +33,10 @@ from climate_engine.cartography import weekly_maps
 if TYPE_CHECKING:
     from climate_engine.products.bulletin import BulletinInputs
 
-#: v4: section figures, "in production", all observations; v5: weeks named by calendar days
-FORMAT_VERSION = "icpac-weekly-v5"
-_VERSIONS = ("icpac-weekly-v3", "icpac-weekly-v4", "icpac-weekly-v5")
+#: v4: section figures, "in production", all observations; v5: weeks named by calendar days;
+#: v6: the forecast map captioned with its scores, each observed map with what fell
+FORMAT_VERSION = "icpac-weekly-v6"
+_VERSIONS = ("icpac-weekly-v3", "icpac-weekly-v4", "icpac-weekly-v5", "icpac-weekly-v6")
 #: The wording drafts are rendered in: a draft frozen in an earlier format is reproduced in
 #: its own wording (see BulletinService._reproduce), so its checksums still match.
 WORDING: contextvars.ContextVar[str] = contextvars.ContextVar("bulletin_wording", default="")
@@ -525,6 +526,38 @@ def _scores(metrics: dict[str, Any]) -> str:
     return text
 
 
+def _missed(metrics: dict[str, Any]) -> str:
+    """The forecast's scores in words: its average miss, then RMSE."""
+    text = f"RMSE {metrics['rmse']:.1f} mm"
+    if metrics.get("mae") is not None:
+        text = f"off by {metrics['mae']:.1f} mm on average (MAE) · " + text
+    return text
+
+
+def _wettest(previous: dict[str, Any], layer: str) -> str:
+    """The member state where the most rain was observed, from the per-country scores."""
+    observed = {
+        name: by_layer[layer]["observed_mean"]
+        for name, by_layer in (previous.get("countries") or {}).items()
+        if (by_layer.get(layer) or {}).get("observed_mean") is not None
+    }
+    if not observed:
+        return ""
+    name = max(observed, key=lambda c: observed[c])
+    return f" · wettest {name} ({observed[name]:.1f} mm)"
+
+
+def _gap(scored: dict[str, Any], forecast_mean: float | None) -> str:
+    """How much more or less fell than was forecast, over the region."""
+    forecast_mean = scored.get("forecast_mean", forecast_mean)
+    if forecast_mean is None:
+        return ""
+    gap = forecast_mean - scored["observed_mean"]
+    if abs(gap) < 0.05:
+        return " · as much as forecast"
+    return f" · {abs(gap):.1f} mm {'less' if gap > 0 else 'more'} than forecast"
+
+
 def last_week_figures(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
     """The maps of the last verified week: its issued forecast, captioned with its scores
     against the observation of record, then each observation that scored it, captioned with
@@ -551,7 +584,7 @@ def last_week_figures(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
                     if metrics.get("forecast_mean") is not None
                     else ""
                 )
-                + _scores(metrics)
+                + (_scores(metrics) if wording_before("icpac-weekly-v6") else _missed(metrics))
             ),
         }
     ]
@@ -569,6 +602,10 @@ def last_week_figures(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
                 "source": source,
                 "caption": (
                     f"Observed · {name} · mean {scored['observed_mean']:.1f} mm · {_scores(scored)}"
+                    if wording_before("icpac-weekly-v6")
+                    else f"Observed · {name} · mean {scored['observed_mean']:.1f} mm"
+                    + (_wettest(previous, layer) if source == "chirps" else "")
+                    + _gap(scored, metrics.get("forecast_mean"))
                 ),
             }
         )

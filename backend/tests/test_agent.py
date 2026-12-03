@@ -461,6 +461,9 @@ def test_an_earlier_groq_or_qwen_setting_is_not_used_for_claude(monkeypatch):
     monkeypatch.setenv("LLM_EFFORT", "medium")
     claude = agent.AnthropicModel()
     assert claude.model == "claude-sonnet-5-5" and claude.effort == "medium"
+    # CLAUDE_MODEL wins over LLM_MODEL.
+    monkeypatch.setenv("CLAUDE_MODEL", "claude-haiku-5-5")
+    assert agent.AnthropicModel().model == "claude-haiku-5-5"
 
 
 def test_figures_are_checked_to_the_precision_written():

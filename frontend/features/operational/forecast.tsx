@@ -425,7 +425,9 @@ const MONTHS = [
   "December",
 ];
 
-/** The layer's typical grid-cell error in the frozen 2022–2024 scores: never this week's. */
+/** How far such forecasts usually miss, in plain words: the layer's mean absolute error
+ * in a typical place, in the frozen 2022–2024 scores (never this week's). The RMSE stays
+ * on the Verification page. */
 function TypicalErrorStat({
   detail,
   layer,
@@ -435,22 +437,25 @@ function TypicalErrorStat({
 }) {
   const error = detail.typical_error;
   const scores = error?.layers[layer];
-  if (!error || !scores) return null;
-  const score = scores.month ?? scores.all;
+  const usual = scores?.month?.mae ?? scores?.all.mae;
+  if (!error || !scores || usual == null) return null;
   const when = scores.month
-    ? `${MONTHS[error.month - 1]} issues`
-    : "all months";
+    ? `forecasts issued in ${MONTHS[error.month - 1]}`
+    : "forecasts in any month";
   return (
     <Stat
-      label={`Typical error (RMSE) · ${SERIES[layer].label}`}
-      value={num(score.rmse)}
+      label="Usually off by"
+      value={`about ${num(usual, 0)}`}
       unit="mm"
       hint={
         <span title={`${error.label}. ${error.note}`}>
-          {when}, 2022–2024{" "}
-          {error.set === "refit" ? "retrospective" : "independent test"}
-          <br />
-          {num(scores.all.rmse)} mm across all months
+          in a typical place, for {when} (2022–2024)
+          {scores.month && scores.all.mae != null && (
+            <>
+              <br />
+              about {num(scores.all.mae, 0)} mm over the whole year
+            </>
+          )}
         </span>
       }
     />
