@@ -1,6 +1,7 @@
 "use client";
 /** A verified week: the forecast map beside what CHIRPS and the further references
- * observed, each captioned with its mean and the forecast's RMSE and MAE. A week not observed yet says
+ * observed: the forecast captioned with its mean and scores, each observation with what
+ * fell and how far that was from the forecast. A week not observed yet says
  * when it will be, and links to the newest week that is. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -38,15 +39,14 @@ type Observation = {
   scores: Partial<Record<Variant, Metrics>>;
 };
 
-/** A map's caption: what it shows, then its figures on a line of their own. */
-function Caption({
+/** The forecast map's caption: its mean and how close it came to the observation shown
+ * (average miss, RMSE, correlation). */
+function ForecastCaption({
   title,
   metrics,
-  mean,
 }: {
   title: string;
   metrics?: Metrics;
-  mean?: number;
 }) {
   return (
     <>
@@ -54,12 +54,62 @@ function Caption({
       <span className="caption-metrics">
         {metrics ? (
           <>
-            Mean <strong>{num(mean ?? metrics.forecast_mean)} mm</strong> · RMSE{" "}
-            <strong>{num(metrics.rmse)} mm</strong> · MAE{" "}
-            <strong>{num(metrics.mae)} mm</strong>
+            Mean <strong>{num(metrics.forecast_mean)} mm</strong> · off by{" "}
+            <strong>{num(metrics.mae)} mm</strong> on average (MAE) · RMSE{" "}
+            <strong>{num(metrics.rmse)} mm</strong>
+            {metrics.correlation != null && (
+              <>
+                {" "}
+                · correlation <strong>{num(metrics.correlation, 2)}</strong>
+              </>
+            )}
           </>
         ) : (
           "No scores for this layer"
+        )}
+      </span>
+    </>
+  );
+}
+
+/** The observed map's caption: what fell (its mean and, where known, the wettest country)
+ * and how much more or less that was than forecast. */
+function ObservedCaption({
+  title,
+  metrics,
+  wettest,
+}: {
+  title: string;
+  metrics?: Metrics;
+  wettest?: { country: string; mm: number };
+}) {
+  const gap = metrics ? metrics.forecast_mean - metrics.observed_mean : 0;
+  return (
+    <>
+      <span>{title}</span>
+      <span className="caption-metrics">
+        {metrics ? (
+          <>
+            Mean <strong>{num(metrics.observed_mean)} mm</strong>
+            {wettest && (
+              <>
+                {" "}
+                · wettest <strong>{wettest.country}</strong> ({num(wettest.mm)}{" "}
+                mm)
+              </>
+            )}{" "}
+            ·{" "}
+            {Math.abs(gap) < 0.05 ? (
+              "as much as forecast"
+            ) : (
+              <>
+                <strong>{num(Math.abs(gap))} mm</strong>{" "}
+                {gap > 0 ? "less" : "more"} than forecast
+              </>
+            )}
+          </>
+        ) : (
+          "No observation for this layer"
         )}
       </span>
     </>
@@ -228,6 +278,14 @@ export default function ObservedComparison({
   const shown =
     observations.find((o) => o.source === source) ?? observations[0];
   const week = validDays(detail.valid_start, detail.valid_end);
+  // CHIRPS is scored country by country too: the wettest member state as observed.
+  const wettestObserved = Object.entries(detail.verification.countries ?? {})
+    .map(([country, byLayer]) => ({
+      country,
+      mm: byLayer[layer]?.observed_mean ?? -1,
+    }))
+    .filter((row) => row.mm >= 0)
+    .sort((a, b) => b.mm - a.mm)[0];
   return (
     <Card
       id={OBSERVED_ANCHOR}
@@ -261,7 +319,7 @@ export default function ObservedComparison({
           src={mapUrl(detail, layer)}
           alt={`${SERIES[layer].label} forecast for ${week}`}
           caption={
-            <Caption
+            <ForecastCaption
               title={`Forecast · ${SERIES[layer].label}`}
               metrics={shown.scores[layer]}
             />
@@ -271,10 +329,10 @@ export default function ObservedComparison({
           src={`/api/forecasts/${detail.forecast_id}/observed/map?source=${shown.source}`}
           alt={`Rainfall observed by ${shown.name} for ${week}`}
           caption={
-            <Caption
+            <ObservedCaption
               title={`Observed · ${shown.name}`}
               metrics={shown.scores[layer]}
-              mean={shown.scores[layer]?.observed_mean}
+              wettest={shown.source === "chirps" ? wettestObserved : undefined}
             />
           }
         />

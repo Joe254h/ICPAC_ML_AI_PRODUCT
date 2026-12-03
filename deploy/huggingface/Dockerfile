@@ -1,6 +1,6 @@
 # The ICPAC Week-2 API on a Hugging Face Docker Space. The image is the one GitHub Actions
 # built and tested from main (Publish backend image): change the tag to deploy another commit.
-FROM ghcr.io/joe254h/icpac-backend:74374598816a378fabe05e34cca6448b76523583
+FROM ghcr.io/joe254h/icpac-backend:2fad0f69e6bebfb88351d6d1ec48d82d7629fb5e
 
 # Everything the service writes goes under /app/data (user 1000, as Spaces require). A Space's
 # disk is wiped when it restarts or rebuilds, and Spaces usually cannot reach PostgreSQL or

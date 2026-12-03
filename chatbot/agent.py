@@ -1474,10 +1474,14 @@ class AnthropicModel:
         key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY")
         if not key:
             raise ValueError("ANTHROPIC_API_KEY is not set")
-        # LLM_MODEL and LLM_BASE_URL may still hold an earlier Groq or Qwen setting; only a
-        # Claude model is used, and a proxy is set with ANTHROPIC_BASE_URL (read by the SDK).
-        model = os.getenv("LLM_MODEL") or ""
+        # CLAUDE_MODEL picks the model. LLM_MODEL and LLM_BASE_URL may still hold an earlier
+        # Groq or Qwen setting; only a Claude model is used, and a proxy is set with
+        # ANTHROPIC_BASE_URL (read by the SDK).
+        model = os.getenv("CLAUDE_MODEL") or os.getenv("LLM_MODEL") or ""
         self.model = model if model.startswith("claude") else DEFAULT_ANTHROPIC_MODEL
+        #: The model that wrote the latest reply: another one when a declined request was
+        #: re-run on Anthropic's fallback.
+        self.served = self.model
         self.effort = cast(
             Literal["low", "medium", "high", "xhigh", "max"], os.getenv("LLM_EFFORT") or "low"
         )
@@ -1544,6 +1548,7 @@ class AnthropicModel:
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
         )
+        self.served = response.model or self.model
         if response.stop_reason == "refusal":
             raise ValueError("Claude declined to answer")
         if response.stop_reason == "max_tokens":
@@ -2061,6 +2066,7 @@ def answer(
         "kind": "forecast" if toolbox.used_data else "general",
         "evidence": toolbox.used,
         "provider": model.label,
+        "model": getattr(model, "served", None) or getattr(model, "model", None),
         "agent_version": version(),
         "fallback": None,
         "tool_trace": toolbox.trace,

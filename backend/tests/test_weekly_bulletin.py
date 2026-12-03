@@ -483,10 +483,18 @@ def test_last_week_maps_and_the_correction_chart_go_under_their_sections(inputs,
     inputs = replace(inputs, previous=previous)
     figures = weekly.last_week_figures(previous)
     assert [f["caption"] for f in figures] == [
-        "Forecast · MBC + AI/ML · mean 13.9 mm · RMSE 12.0 mm · MAE 6.7 mm",
-        "Observed · CHIRPS · mean 15.2 mm · RMSE 12.0 mm · MAE 6.7 mm",
-        "Observed · ARC 2.0 · mean 16.4 mm · RMSE 14.4 mm · MAE 6.7 mm",
+        "Forecast · MBC + AI/ML · mean 13.9 mm · off by 6.7 mm on average (MAE) · RMSE 12.0 mm",
+        "Observed · CHIRPS · mean 15.2 mm · 1.3 mm more than forecast",
+        "Observed · ARC 2.0 · mean 16.4 mm · 2.5 mm more than forecast",
     ]
+    # A draft frozen in format v5 keeps its captions.
+    token = weekly.WORDING.set("icpac-weekly-v5")
+    try:
+        assert [f["caption"] for f in weekly.last_week_figures(previous)][1] == (
+            "Observed · CHIRPS · mean 15.2 mm · RMSE 12.0 mm · MAE 6.7 mm"
+        )
+    finally:
+        weekly.WORDING.reset(token)
     chart = weekly.correction_chart(inputs)
     assert chart is not None and chart[:8] == b"\x89PNG\r\n\x1a\n"
     held = {"last_week": [(f["caption"], png.getvalue()) for f in figures]}

@@ -201,7 +201,7 @@ def system_health(platform) -> dict:
             claude = AnthropicModel()  # ValueError without a key
             # The key works and the model exists.
             claude.client.with_options(timeout=3, max_retries=0).models.retrieve(claude.model)
-            components["Copilot language model"] = "Healthy · Claude reachable"
+            components["Copilot language model"] = f"Healthy · Claude reachable ({claude.model})"
         elif isinstance(llm, MockLLMProvider):
             components["Copilot language model"] = (
                 "Warning · not configured: the Copilot gives checked fixed answers"
