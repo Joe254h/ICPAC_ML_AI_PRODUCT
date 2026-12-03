@@ -471,3 +471,15 @@ test("a reference the Copilot cites opens as a readable page", async ({
   ).toBeVisible();
   await expect(page.getByText(/RMSE and MAE summarize/)).toBeVisible();
 });
+
+test("a link to a forecast no longer held says so and opens the latest", async ({
+  page,
+}) => {
+  await page.goto("/forecasts?id=w2-2026-01-04-0000abcd");
+  await expect(page.getByText("This forecast is no longer held")).toBeVisible();
+  await page.getByRole("link", { name: "Open the latest forecast" }).click();
+  await expect(page).toHaveURL(/\/forecasts$/);
+  await expect(page.getByText("This forecast is no longer held")).toHaveCount(
+    0,
+  );
+});

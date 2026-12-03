@@ -1,6 +1,7 @@
 "use client";
 /** Pieces shared by the forecast pages. */
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { Download } from "lucide-react";
 import Chart from "@/components/chart";
@@ -344,6 +345,26 @@ export function methodName(run: Pick<ForecastRun, "primary_layer">): string {
 }
 
 export function NoForecast() {
+  // A link to a week that is no longer held (the service's disk was emptied, or the week
+  // was taken out of the archive): say so, and open the latest forecast instead.
+  const search = useSearchParams();
+  const pathname = usePathname();
+  if (search.get("id"))
+    return (
+      <EmptyState
+        title="This forecast is no longer held"
+        action={
+          <LinkButton href={pathname} variant="green">
+            Open the latest forecast
+          </LinkButton>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          The link points to a week the service no longer keeps. The latest
+          forecast and the past weeks are listed in the forecast archive.
+        </p>
+      </EmptyState>
+    );
   return (
     <EmptyState
       title="No forecast has been issued yet"

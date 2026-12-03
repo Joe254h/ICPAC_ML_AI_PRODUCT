@@ -271,7 +271,11 @@ def test_connected_workflow_prepares_one_draft_and_never_takes_review_actions(
     monkeypatch.setattr(
         OperationService,
         "_cycle",
-        lambda self, identifier, body: {"forecast_id": "forecast", "initialization": "2026-10-17"},
+        lambda self, identifier, body: {
+            "forecast_id": "forecast",
+            "initialization": "2026-10-17",
+            "draft_forecast_id": "forecast",
+        },
     )
     monkeypatch.setattr(SupplementalService, "build", lambda *args: {"status": "blocked"})
     monkeypatch.setattr(SupplementalService, "appendix", lambda *args: None)
@@ -298,6 +302,23 @@ def test_connected_workflow_prepares_one_draft_and_never_takes_review_actions(
     assert first["status"] == second["status"] == "complete"
     assert first["result"]["review_required"] is True
     assert first["result"]["bulletin_id"] == second["result"]["bulletin_id"]
+    assert generated == ["forecast"]
+    # Next week's forecast (its week has not begun): the cycle drafts nothing, and neither
+    # does the workflow; the draft is made on that week's Sunday.
+    monkeypatch.setattr(
+        OperationService,
+        "_cycle",
+        lambda self, identifier, body: {
+            "forecast_id": "next",
+            "initialization": "2026-10-24",
+            "draft_forecast_id": None,
+        },
+    )
+    later = service.start(
+        OperationRequest(action="end_to_end", initialization=date(2026, 10, 24), actor="Operator"),
+        background=False,
+    )
+    assert later["status"] == "complete" and "bulletin_id" not in later["result"]
     assert generated == ["forecast"]
 
 
