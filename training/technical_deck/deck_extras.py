@@ -17,7 +17,8 @@ Terciles: for every 0.05 degree cell and initialisation month, the 33.3rd and 66
 percentiles of the observed CHIRPS Week-2 total over the 2005-2021 training cases (the refit
 feature store; the test years are never used). Each 2022-2024 forecast and its observation are
 then put in a category (below, near, above normal). Cells where the upper threshold is under
-1 mm/week (dry climate) have no meaningful terciles and are left out. Scores are area-weighted
+1 mm/week, or the lower one is 0 mm (no rain in a third of the years, so "below normal" cannot
+happen and a dry week would count as a trivial "near normal" hit), are left out. Scores are area-weighted
 (cos latitude). MBC + AI/ML is max(MBC + CatBoost residual, 0) with the final refit model.
 """
 
@@ -423,7 +424,7 @@ def terciles(case: str | None) -> None:
             block = np.asarray(x[r["offset"] : r["offset"] + r["count"]])
             keys = grid.key(block[:, COL["lat"]].astype(float), block[:, COL["lon"]].astype(float))
             a, b = t1[m - 1, keys], t2[m - 1, keys]
-            ok = np.isfinite(a) & np.isfinite(b) & (b >= 1.0) & (b > a)
+            ok = np.isfinite(a) & np.isfinite(b) & (b >= 1.0) & (b > a) & (a > 0)
             w = block[:, COL["w"]].astype(float)
             obs = block[:, COL["target"]]
             fc = {"raw": block[:, COL["raw"]], "mbc": block[:, COL["mbc"]]}
@@ -540,7 +541,7 @@ def case_study(date: str, grid: Grid, t1, t2, model, out: Path) -> None:
               "MBC": block[:, COL["mbc"]],
               "MBC + AI/ML": np.maximum(block[:, COL["mbc"]] + model.predict(block[:, 2:], thread_count=-1), 0)}  # fmt: skip
     a, b = t1[m - 1, keys], t2[m - 1, keys]
-    ok = np.isfinite(a) & (b >= 1.0) & (b > a)
+    ok = np.isfinite(a) & (b >= 1.0) & (b > a) & (a > 0)
     plt = plt_()
     bounds = [lo for lo, _, _ in RAIN] + [400]
     cmap_r, norm_r = ListedColormap([c for _, _, c in RAIN]), BoundaryNorm(bounds, len(RAIN))
