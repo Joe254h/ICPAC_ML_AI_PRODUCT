@@ -85,6 +85,11 @@ def setup_fonts() -> None:
     )
 
 
+def minus(text: str) -> str:
+    """A typographic minus for negative numbers."""
+    return text.replace("-", "\u2212")
+
+
 def rows(name: str) -> list[dict]:
     with open(TAB / name, newline="") as f:
         return list(csv.DictReader(f))
@@ -235,7 +240,7 @@ def fig_heatmap(s: dict) -> tuple[Path, dict]:
         (axes[0], skill, "RMSE removed against raw ECMWF, % (MBC + AI/ML)", "%", 40),
         (axes[1], gain, "Further RMSE cut by AI/ML over MBC, mm/week", "", 1.0),
     ):
-        im = ax.imshow(data, cmap="RdBu", vmin=-lim, vmax=lim, aspect="auto")
+        im = ax.imshow(data, cmap="RdBu_r", vmin=-lim, vmax=lim, aspect="auto")  # red = better
         ax.set_xticks(range(12), MONTHS), ax.set_yticks(range(len(years)), years)
         ax.set_title(title, loc="left", fontsize=11, fontweight="bold")
         for i in range(len(years)):
@@ -267,7 +272,7 @@ def fig_weekly(s: dict) -> Path:
 
     d = [dt.date.fromisoformat(x) for x in s["dates"]]
     r = s["rmse_case"]
-    fig, ax = plt.subplots(figsize=(8.0, 4.6), dpi=200)
+    fig, ax = plt.subplots(figsize=(7.6, 5.5), dpi=200)
     for model in ("MBC", "CatBoost"):
         sk = 100 * (1 - r[model] / r["RawECMWF"])
         ax.plot(d, sk, ".", ms=2.5, alpha=0.35, color=COLOURS[model])
@@ -310,16 +315,21 @@ def fig_forest(s: dict) -> Path:
         ("MBC + AI/ML minus MBC", *s["boot"][("CatBoost", "MBC")], HYB),
         ("Refit minus pre-refit (MBC + AI/ML)", *s["refit_vs_old"], GREY),
     ]
-    fig, ax = plt.subplots(figsize=(7.4, 3.6), dpi=200)
+    fig, ax = plt.subplots(figsize=(7.4, 5.3), dpi=200)
     for i, (label, d0, lo, hi, colour) in enumerate(reversed(items)):
         ax.plot([lo, hi], [i, i], color=colour, lw=3, solid_capstyle="round")
         ax.plot(d0, i, "o", color=colour, ms=9, mec="white", mew=1.5)
         ax.text(
-            hi + 0.06, i, f"{d0:+.2f}  [{lo:+.2f}, {hi:+.2f}]", va="center", fontsize=9, color=INK
+            max(hi, 0) + 0.08,
+            i,
+            minus(f"{d0:+.2f}  [{lo:+.2f}, {hi:+.2f}]"),
+            va="center",
+            fontsize=9,
+            color=INK,
         )
     ax.set_yticks(range(len(items)), [i[0] for i in reversed(items)])
     ax.axvline(0, color=INK, lw=0.9)
-    ax.set_xlim(-2.8, 1.0)
+    ax.set_xlim(-2.8, 1.25)
     ax.set_xlabel("Change in RMSE, mm/week (left of zero = better)")
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
@@ -564,7 +574,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
     jjas = [m for m in MBC_FACTORS if m[0] in ("Jun", "Jul", "Aug", "Sep", "Oct")]
     jjas_med = float(np.mean([m[1] for m in jjas]))
     s1 = D.new(
-        "MBC lowers ECMWF rainfall in most months, most of all June to October",
+        "MBC lowers ECMWF rainfall most from June to October",
         "03 · WHAT MBC DOES",
     )
     chart_mbc(s1, 0.6, 1.35, 7.4, 5.4)
@@ -654,19 +664,19 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
             strict=True,
         )
     ):
-        D.picture(s3, p, 0.6 + 4.1 * i, 1.4, w=3.85)
-        D.caption(s3, 0.6 + 4.1 * i, 5.15, 3.85, cap)
+        D.picture(s3, p, 0.6 + 4.1 * i, 1.35, h=3.7)
+        D.caption(s3, 0.6 + 4.1 * i, 5.1, 3.85, cap)
     D.callout(
         s3,
         0.6,
-        5.55,
+        5.5,
         12.15,
-        1.35,
+        1.4,
         "Red = better than raw ECMWF",
         [
-            "Over 30% of the error removed across South Sudan, Sudan's rain belt, the Ethiopian highlands and the "
-            "Red Sea coast; AI/ML widens that area. Blue patches (desert north, parts of Kenya and Somalia) are "
-            "where raw ECMWF was already better.",
+            "Over 30% of the error removed across South Sudan, Sudan's rain belt, the Ethiopian highlands and "
+            "the Red Sea coast; AI/ML widens that area. Blue: the desert north, parts of Kenya and Somalia.",
+            "Right: the AI/ML gain over MBC is small (under 1 mm/week) but positive across most of the region.",
         ],
     )
     D.notes(
@@ -678,11 +688,10 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
 
     w = s["win"]
     s4 = D.new(
-        f"Not a few lucky weeks: MBC + AI/ML beats raw ECMWF in {100 * w[('CatBoost', 'RawECMWF')]:.0f}% "
-        "of forecasts",
+        f"MBC + AI/ML beats raw ECMWF in {100 * w[('CatBoost', 'RawECMWF')]:.0f}% of weeks",
         "06 · WEEK BY WEEK",
     )
-    D.picture(s4, fig_weekly(s), 0.6, 1.35, w=7.6)
+    D.picture(s4, fig_weekly(s), 0.6, 1.35, h=5.5)
     D.big(
         s4,
         8.6,
@@ -723,7 +732,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
     D.notes(
         s5,
         "[1:00] Top: percentage of raw ECMWF's RMSE removed by MBC + AI/ML, per calendar month of each "
-        "year (blue = better). Bottom: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Computed here from the "
+        "year (red = better, as on the maps). Bottom: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Computed here from the "
         "year_month rows of tables/all_continuous_metrics.csv.",
     )
 
@@ -770,18 +779,20 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
 
     b = s["boot"]
     s7 = D.new("How sure are we? The gains hold when the months are resampled", "06 · UNCERTAINTY")
-    D.picture(s7, fig_forest(s), 0.6, 1.35, w=8.0)
+    D.picture(s7, fig_forest(s), 0.6, 1.35, h=5.5)
     D.callout(
         s7,
         8.9,
         1.4,
         3.85,
-        5.45,
+        4.1,
         "Paired month-block bootstrap",
         [
             f"{s['blocks']} calendar months resampled 4,000 times; forecasts in the same month stay together.",
-            f"AI/ML over MBC: {b[('CatBoost', 'MBC')][0]:+.2f} mm/week, 95% interval "
-            f"{b[('CatBoost', 'MBC')][1]:+.2f} to {b[('CatBoost', 'MBC')][2]:+.2f}: excludes zero.",
+            minus(
+                f"AI/ML over MBC: {b[('CatBoost', 'MBC')][0]:+.2f} mm/week, 95% interval "
+                f"{b[('CatBoost', 'MBC')][1]:+.2f} to {b[('CatBoost', 'MBC')][2]:+.2f}: excludes zero."
+            ),
             "Refit against pre-refit: no worse, within noise.",
             "Retrospective: 2022–2024 also guided the policy choice.",
         ],
