@@ -1,0 +1,8 @@
+group,variables,dropped,top5_percent,kaiser,broken_stick,north_N500,v80,v90,v95,selected,variance_selected
+G1 Atmospheric state and dynamics,71,0,23.9 12.7 7.9 6.1 4.6,15,8,6,16,26,34,12,75.3
+G2 Moisture transport and budgets,26,0,20.8 15.4 11.4 8.8 7.2,8,5,6,9,14,17,12,87.8
+G3 Rainfall and ensemble statistics,43,2,76.7 6.0 2.9 2.8 2.5,5,1,2,2,5,8,5,90.9
+G4 Antecedent rainfall and land surface,19,0,53.8 13.5 10.7 5.3 3.5,4,2,15,4,7,9,7,92.4
+G5 Ocean and climate indices,20,0,27.4 11.7 10.6 9.0 7.7,7,1,15,8,10,13,10,90.7
+G6 Regional circulation mechanisms,16,0,23.6 13.8 8.6 8.1 7.7,6,1,3,9,12,13,12,92.8
+G9+10 Cloud microphysics and surface,13,5,45.4 13.0 9.0 8.4 5.5,4,1,4,5,7,8,7,91.5

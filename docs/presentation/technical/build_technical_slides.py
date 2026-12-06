@@ -34,7 +34,7 @@ from PIL import Image  # noqa: E402
 from pptx import Presentation  # noqa: E402
 from pptx.chart.data import CategoryChartData  # noqa: E402
 from pptx.dml.color import RGBColor  # noqa: E402
-from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION  # noqa: E402
+from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_TICK_LABEL_POSITION  # noqa: E402
 from pptx.util import Inches, Pt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -807,7 +807,16 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
     for k, sl in enumerate((s2, s3, s4, s5, s6, s7)):
         D.move(sl, after + k)
 
-    # --- remove the meeting recorder
+    log.append(
+        "bootstrap "
+        + "; ".join(f"{a}-{c}: {v[0]:+.3f} [{v[1]:+.3f},{v[2]:+.3f}]" for (a, c), v in b.items())
+    )
+    log.append("wins " + ", ".join(f"{a}>{c} {100 * v:.1f}%" for (a, c), v in w.items()))
+    hpc = hpc or (HERE / "hpc")
+    if (hpc / "02_shap_importance.png").is_file():
+        log += hpc_section(D, hpc)
+    # --- remove the meeting recorder, last: python-pptx names a new slide after the
+    # slide count, so deleting earlier would give two slides the same file name
     D.delete(original[26])
     closing = original[29]
     for sh in closing.shapes:
@@ -816,14 +825,430 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
                 if "Meeting assistant" in p.text:
                     p._p.getparent().remove(p._p)
     log.append(f"slides now {len(D.prs.slides)}")
-    log.append(
-        "bootstrap "
-        + "; ".join(f"{a}-{c}: {v[0]:+.3f} [{v[1]:+.3f},{v[2]:+.3f}]" for (a, c), v in b.items())
-    )
-    log.append("wins " + ", ".join(f"{a}>{c} {100 * v:.1f}%" for (a, c), v in w.items()))
-    if hpc:
-        log.append(f"--hpc given ({hpc}); HPC slides not built yet in this version")
     D.prs.save(str(deck_out))
+    return log
+
+
+# ------------------------------------------------------------------ HPC material (6 Dec 2026)
+# The 2a linear leave-one-year-out report printed on the HPC (group2a_linear.py, job 4199):
+# method, RMSE 2006-2021 (mm/week, 1-in-64 cell sample), change against MBC
+LINEAR_119 = [
+    ("Ridge, 119 inputs, by country", 13.794, -0.171),
+    ("Elastic net, 119", 13.859, -0.107),
+    ("Lasso, 119", 13.861, -0.105),
+    ("Ridge, 119", 13.861, -0.104),
+    ("Least squares, 119", 13.863, -0.103),
+    ("Principal-component regression, 119", 13.863, -0.103),
+    ("Ridge, 119, by season", 13.871, -0.094),
+    ("Ridge, 24 operational inputs", 13.924, -0.042),
+    ("Persistence (antecedent rain)", 13.944, -0.021),
+]
+INPUT_GROUPS = [  # group, inputs, raw variables compressed, what it holds (group_pca.py)
+    (
+        "Operational (live model)",
+        "24",
+        "-",
+        "ECMWF rain mean and spread, MBC, place, season, 17 upper-air PCs",
+    ),
+    (
+        "G1 Atmospheric state and dynamics",
+        "12",
+        "71",
+        "u, v, q, t, z, RH at 850-200 hPa and their spread, shear, CAPE",
+    ),
+    (
+        "G2 Moisture transport and budgets",
+        "12",
+        "26",
+        "IVT, moisture-flux convergence, q advection, column water",
+    ),
+    (
+        "G3 Rainfall and ensemble statistics",
+        "5",
+        "43",
+        "ensemble rain quantiles, P(rain > x), wet days, week 1",
+    ),
+    (
+        "G4 Antecedent rainfall and land",
+        "7",
+        "19",
+        "CHIRPS 1-30 day totals, wet/dry days, API, soil moisture",
+    ),
+    (
+        "G5 Ocean and climate indices",
+        "10",
+        "20",
+        "Indian Ocean and Pacific SST boxes, DMI, Nino 3.4, MJO (RMM), SOI, QBO",
+    ),
+    (
+        "G6 Regional circulation",
+        "12",
+        "16",
+        "ITCZ, Somali and Turkana jets, TEJ, AEJ, Mascarene high",
+    ),
+    (
+        "G9/10 Clouds and surface",
+        "7",
+        "13",
+        "cloud cover, cloud water and ice, albedo, boundary layer",
+    ),
+    (
+        "EOF patterns (6 each)",
+        "30",
+        "-",
+        "Indian and Pacific SST, MSLP, Week-2 rain, previous 30 days' rain",
+    ),
+]
+
+
+def add_table(slide, x, y, w, rows, widths, font=12, header_fill="0B5D33"):
+    shape = slide.shapes.add_table(len(rows), len(rows[0]), Inches(x), Inches(y), Inches(w),
+                                   Inches(0.36 * len(rows)))  # fmt: skip
+    tbl = shape.table
+    for j, wd in enumerate(widths):
+        tbl.columns[j].width = Inches(wd)
+    for i, row in enumerate(rows):
+        for j, value in enumerate(row):
+            cell = tbl.cell(i, j)
+            cell.text = str(value)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = RGBColor.from_string(
+                header_fill if i == 0 else ("EEF6F1" if i % 2 == 0 else "FFFFFF")
+            )
+            for para in cell.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.size = Pt(font)
+                    run.font.bold = i == 0 or (j == 0 and font >= 12)
+                    run.font.color.rgb = RGBColor.from_string("FFFFFF" if i == 0 else "1B2A22")
+            cell.margin_top = cell.margin_bottom = Inches(0.04)
+    return shape
+
+
+def position(D, prefix: str) -> int:
+    """1-based position of the slide whose title starts with prefix."""
+    for i, sl in enumerate(D.prs.slides, 1):
+        for sh in sl.shapes:
+            if (
+                sh.is_placeholder
+                and sh.placeholder_format.type == 1
+                and sh.text_frame.text.startswith(prefix)
+            ):
+                return i
+    raise KeyError(prefix)
+
+
+def hpc_section(D, H: Path) -> list[str]:
+    log = []
+    with open(H / "tercile_scores.csv", newline="") as f:
+        terc = {(r["model"], r["season"]): float(r["hss"]) for r in csv.DictReader(f)}
+
+    # 02 features: the operational PCA scree
+    a = D.new("17 components keep 95.4% of the upper-air variance", "02 · FEATURES")
+    D.picture(a, H / "operational_pca_scree.png", 0.6, 1.35, w=12.1)
+    D.callout(
+        a,
+        0.6,
+        6.0,
+        12.15,
+        1.0,
+        "Why compress",
+        [
+            "The 30 summaries are strongly correlated; 17 uncorrelated components keep 95.4% of their variance. "
+            "Fitted on 2005-2021 only and frozen: live forecasts apply the same transform."
+        ],
+    )
+    D.notes(
+        a,
+        "[0:45] Scree of ATMOS30_PCA_REFIT_2005_2021.npz (the refit's PCA): explained variance per "
+        "component and cumulative; 17 kept. From deck_extras.py inputs on the HPC, 6 Dec 2026.",
+    )
+    D.move(a, position(D, "Feature preparation"))
+
+    # 03 what MBC does: the twelve factor maps
+    b = D.new("Where MBC corrects ECMWF, month by month", "03 · WHAT MBC DOES")
+    D.picture(b, H / "04_mbc_factor_maps.png", 0.6, 1.3, h=5.65)
+    D.callout(
+        b,
+        7.0,
+        1.4,
+        5.75,
+        2.3,
+        "Reading the maps",
+        [
+            "Each cell's ECMWF Week-2 rain is multiplied by its factor for the month the forecast starts.",
+            "Blue (below 1): ECMWF too wet, rain is cut. Red (above 1): ECMWF too dry, rain is raised.",
+        ],
+    )
+    D.callout(
+        b,
+        7.0,
+        3.9,
+        5.75,
+        2.95,
+        "What stands out",
+        [
+            "June to October: blue over most of the region, the wettest part of ECMWF's bias.",
+            "March to May: red over Ethiopia, Kenya and Somalia, where ECMWF is too dry early in the long rains.",
+            "Factors stay between 0.2 and 3: the prior (500 mm) keeps them moderate.",
+        ],
+        kind="amber",
+    )
+    D.notes(
+        b,
+        "[1:00] 04_mbc_factor_maps.png from extract_hybrid_technical.py (HPC, 6 Dec 2026): the "
+        "2005-2021 monthly factors used for inference, MBC_monthly_prior500_cap3. Log colour scale.",
+    )
+    D.move(b, position(D, "MBC lowers ECMWF rainfall"))
+
+    # 04 training and what the model learned
+    c = D.new("Training on 647 million rows: 300 trees in 15.6 hours", "04 · TRAINING")
+    D.picture(c, H / "01_learning_curve.png", 0.6, 1.35, w=7.6)
+    D.big(
+        c,
+        8.6,
+        1.4,
+        "15.6 h",
+        "to fit 300 trees on the full grid, 2005-2021 (187 s per tree)",
+        "#0B5D33",
+    )
+    D.big(
+        c,
+        8.6,
+        3.2,
+        "647 M",
+        "training rows: every 0.05° cell of 3,148 forecasts, no subsampling",
+        HYB,
+    )
+    D.callout(
+        c,
+        0.6,
+        5.55,
+        12.15,
+        1.35,
+        "Reading the curve",
+        [
+            "Training error falls from 13.86 to 13.42 mm/week and is still falling at 300 trees. Whether more trees "
+            "help must be tested on held-out years: training error alone cannot say.",
+        ],
+    )
+    D.notes(
+        c,
+        "[0:50] learn_error.tsv of the final refit (FINAL_REFIT_CATBOOST_2005_2021_V1/logs); fit time "
+        "from time_left.tsv: 15.58 h, 187 s per tree. Rows: FULL_REFIT_FEATURE_STORE_MANIFEST.json.",
+    )
+    D.move(c, position(D, "Leave-one-year-out"))
+
+    d = D.new("What the model learned: SHAP values", "04 · EXPLAINING THE MODEL")
+    D.picture(d, H / "02_shap_importance.png", 0.6, 1.3, h=5.65)
+    D.callout(
+        d,
+        6.9,
+        1.4,
+        5.85,
+        2.75,
+        "How to read SHAP",
+        [
+            "SHAP splits each correction into the share from every input, in mm/week; the shares add up exactly "
+            "to the model's correction.",
+            "Bar = the average size of an input's share. Longer bar: the model leans on it more.",
+        ],
+    )
+    D.callout(
+        d,
+        6.9,
+        4.35,
+        5.85,
+        2.5,
+        "What it says",
+        [
+            "Upper-air pattern 1, the ensemble spread and the MBC value lead (about 0.7-0.9 mm/week each).",
+            "Small, targeted corrections: spread 2.3 mm/week against 13.8 for the error MBC leaves.",
+            "It explains the model, not the atmosphere.",
+        ],
+        kind="amber",
+    )
+    D.notes(
+        d,
+        "[1:00] Mean |SHAP| of the refit CatBoost on 300,000 sampled training rows (25,000 per month); "
+        "expected value -0.024 mm/week; correction sd 2.28 vs residual sd 13.85, correlation 0.28. "
+        "From extract_hybrid_technical.py (HPC, 6 Dec 2026). SHAP: Lundberg and Lee (2017).",
+    )
+    D.move(d, position(D, "Training on 647 million rows"))
+
+    # 06 verification: terciles and a case study
+    e = D.new("Below, near or above normal: MBC adds categorical skill", "06 · TERCILES")
+    D.picture(e, H / "tercile_hit_rate_maps.png", 1.4, 1.3, h=3.85)
+    rows = [["Heidke skill (0 = chance)", "All", "DJF", "MAM", "JJA", "SON"]]
+    for key, name in (("raw", "Raw ECMWF"), ("mbc", "MBC"), ("aiml", "MBC + AI/ML")):
+        rows.append(
+            [name] + [f"{terc[(key, sn)]:.2f}" for sn in ("all", "DJF", "MAM", "JJA", "SON")]
+        )
+    add_table(e, 0.6, 5.3, 6.6, rows, [2.4, 0.84, 0.84, 0.84, 0.84, 0.84])
+    D.callout(
+        e,
+        7.5,
+        5.25,
+        5.25,
+        1.65,
+        "Reading it",
+        [
+            f"MBC lifts Heidke skill from {terc[('raw', 'all')]:.2f} to {terc[('mbc', 'all')]:.2f}; AI/ML equals "
+            "MBC by category, its gain is in the amounts. JJA is hardest.",
+        ],
+        kind="amber",
+    )
+    D.notes(
+        e,
+        "[1:00] Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 "
+        "forecasts and observations categorised; Heidke skill corrects for chance. Caveat: in this run, dry "
+        "cells whose lower tercile is 0 mm count dry weeks as near-normal hits, so the far north looks "
+        "high; a rerun that leaves those cells out is pending. deck_extras.py terciles, HPC 6 Dec 2026.",
+    )
+    D.move(e, position(D, "How sure are we?"))
+
+    f2 = D.new("Case study: 8–14 April 2024, during the long-rains floods", "06 · CASE STUDY")
+    D.picture(f2, H / "case_study_2024-04-01.png", 0.6, 1.3, w=9.0)
+    D.callout(
+        f2,
+        9.85,
+        1.4,
+        2.9,
+        5.45,
+        "What it shows",
+        [
+            "Observed: 50-100 mm over Tanzania, Kenya and the Lake Victoria basin.",
+            "Raw ECMWF stays mostly under 30 mm there.",
+            "MBC and AI/ML raise those totals and match the tercile pattern: above normal in the south, below in "
+            "South Sudan and Ethiopia.",
+            "The heaviest totals are still too low.",
+        ],
+    )
+    D.notes(
+        f2,
+        "[1:00] Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start "
+        "over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. "
+        "deck_extras.py terciles, HPC 6 Dec 2026.",
+    )
+    D.move(f2, position(D, "Below, near or above normal"))
+
+    # 07 drivers: the 119 inputs and the first results
+    g = D.new("The 119 candidate inputs, in nine groups", "07 · CLIMATE DRIVERS")
+    rows = [["Group", "Inputs", "Compressed from", "What it holds"]] + [
+        list(r) for r in INPUT_GROUPS
+    ]
+    rows.append(["Total", "119", "208 variables", "65 group components + 30 EOF patterns + the 24"])
+    add_table(g, 0.6, 1.35, 12.15, rows, [3.4, 0.9, 1.6, 6.25], font=11)
+    D.notes(
+        g,
+        "[1:00] Column list of the full-mask driver table (features_full/FEATURE_TABLE_MANIFEST.json); "
+        "counts from deck_extras.py inputs (HPC, 6 Dec 2026); group contents from group_pca.py. Each group is "
+        "reduced by PCA fitted on 2005-2021; the number kept follows Kaiser, broken stick, North and "
+        "variance criteria (appendix).",
+    )
+    D.move(g, position(D, "Why add drivers"))
+
+    h = D.new(
+        "First results with the 119 inputs: every linear model beats MBC", "07 · 119-INPUT STUDY"
+    )
+    data = CategoryChartData()
+    data.categories = [r[0] for r in reversed(LINEAR_119)]
+    data.add_series("RMSE change against MBC, mm/week", [r[2] for r in reversed(LINEAR_119)])
+    gf = h.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.35), Inches(7.6),
+                            Inches(5.5), data)  # fmt: skip
+    ch = gf.chart
+    ch.has_legend = False
+    ch.has_title = True
+    ch.chart_title.text_frame.text = "RMSE change against MBC, mm/week (left = better), 2006-2021"
+    ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(12)
+    ch.chart_title.text_frame.paragraphs[0].runs[0].font.bold = False
+    ch.value_axis.tick_labels.font.size = Pt(10)
+    ch.category_axis.tick_labels.font.size = Pt(11)
+    ch.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW  # names left of the bars
+    ch.value_axis.minimum_scale, ch.value_axis.maximum_scale = -0.24, 0.0  # room for the labels
+    ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor.from_string("E3E7E4")
+    pl = ch.plots[0]
+    pl.has_data_labels = True
+    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = "+0.000;-0.000", False
+    pl.data_labels.font.size = Pt(10)
+    for k, point in enumerate(pl.series[0].points):
+        name = list(reversed(LINEAR_119))[k][0]
+        point.format.fill.solid()
+        point.format.fill.fore_color.rgb = RGBColor.from_string(
+            "0B5D33" if "by country" in name else ("1BAF7A" if "119" in name else "9AA39E")
+        )
+    D.big(
+        h,
+        8.6,
+        1.4,
+        "16 of 16",
+        "years: the best model (ridge, 119 inputs, by country) beats MBC",
+        "#0B5D33",
+    )
+    D.big(h, 8.6, 3.2, "−0.17 vs −0.04", "mm/week: 119 inputs against the 24 operational ones", HYB)
+    D.callout(
+        h,
+        8.6,
+        5.0,
+        4.15,
+        1.85,
+        "Machine learning, next",
+        [
+            "9 learners, 24 vs 119 inputs, 17-year leave-one-year-out: resubmitted after a fix; results pending.",
+        ],
+        kind="amber",
+    )
+    D.notes(
+        h,
+        "[1:00] Group 2a linear models refitted leave-one-year-out (17 folds) on the 1-in-64 cell sample, "
+        "RMSE 2006-2021 against MBC 13.966 mm/week (group2a_linear.py, HPC job 4199, LINEAR_METRICS.csv). "
+        "Lasso keeps the operational inputs plus G1 components 4 and 8 in every fold. Sample metrics: not "
+        "comparable with the 2022-2024 full-grid numbers.",
+    )
+    D.move(h, position(D, "The 119 candidate inputs"))
+
+    # appendix: SHAP dependence and how many components each group keeps
+    i = D.new("How the leading inputs change the correction (SHAP dependence)", "APPENDIX")
+    D.picture(i, H / "03_shap_dependence.png", 0.6, 1.3, w=9.0)
+    D.callout(
+        i,
+        9.85,
+        1.4,
+        2.9,
+        5.45,
+        "Reading it",
+        [
+            "Each dot is one cell-week: the input's value and its share of the correction.",
+            "High ensemble spread or a high MBC value: the model lowers the rain.",
+            "Upper-air pattern 1 above about 1: it adds rain.",
+        ],
+    )
+    D.notes(
+        i,
+        "SHAP dependence of the six leading inputs, 300,000 sampled training rows "
+        "(extract_hybrid_technical.py, HPC 6 Dec 2026).",
+    )
+    with open(H / "selection_criteria.csv", newline="") as fh:
+        crit = list(csv.DictReader(fh))
+    j = D.new("Driver groups: how many components each keeps", "APPENDIX")
+    rows = [["Group", "Variables", "Kaiser", "Broken stick", "90% var.", "Kept", "Variance kept"]]
+    for r in crit:
+        rows.append([r["group"], r["variables"], r["kaiser"], r["broken_stick"], r["v90"], r["selected"],
+                     f"{float(r['variance_selected']):.1f}%"])  # fmt: skip
+    add_table(j, 0.6, 1.35, 7.4, rows, [2.7, 0.85, 0.7, 0.95, 0.75, 0.6, 0.85], font=10)
+    D.picture(j, H / "G1_scree.png", 0.6, 4.35, h=2.55)
+    D.caption(
+        j,
+        7.5,
+        5.4,
+        5.2,
+        "Example: G1 scree, with sampling error (North), the Kaiser line, the broken stick and the 12 components kept",
+    )
+    D.notes(
+        j,
+        "selection_criteria.csv and the scree plots of pca_figures.py (ICPAC_WEEK2_DRIVERS_245_V1/"
+        "figures/pca), copied by deck_extras.py inputs.",
+    )
+    log.append("HPC section: 10 slides (8 in the talk, 2 in the appendix)")
     return log
 
 

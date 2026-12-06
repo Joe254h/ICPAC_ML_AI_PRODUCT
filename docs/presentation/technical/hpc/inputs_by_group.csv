@@ -1,0 +1,14 @@
+group,group_name,inputs,variables_compressed
+BASE,Operational inputs (the 24 of the live model),24,0
+G1,Atmospheric state and dynamics,12,71
+G2,Moisture transport and budgets,12,26
+G3,Rainfall and ensemble statistics,5,43
+G910,Cloud microphysics and cloud/surface diagnostics,7,13
+G4,Antecedent rainfall and land surface,7,19
+G5,Ocean and climate indices,10,20
+G6,Regional circulation mechanisms,12,16
+SST_INDIAN,Indian Ocean SST pattern (EOF),6,0
+SST_PACIFIC,Pacific SST pattern (EOF),6,0
+MSLP,Mean sea-level pressure pattern (EOF),6,0
+TP_WEEK2,Week-2 forecast rainfall pattern (EOF),6,0
+CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),6,0
