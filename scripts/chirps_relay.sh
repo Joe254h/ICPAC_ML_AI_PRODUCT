@@ -44,6 +44,14 @@ CHIRPS v2.0 relayed for the ICPAC Week-2 service (scripts/chirps_relay.sh), cut 
 region. Source: Climate Hazards Center, UC Santa Barbara. This branch is rewritten by every
 relay run.
 TXT
+# Vercel builds every branch from the folder "frontend", which this branch does not have:
+# a vercel.json there tells it not to deploy the branch (no failed preview each run).
+mkdir "$work/publish/frontend"
+cat > "$work/publish/frontend/vercel.json" <<'JSON'
+{
+  "git": { "deploymentEnabled": false }
+}
+JSON
 cd "$work/publish"
 git init -q -b chirps-relay
 git add -A
