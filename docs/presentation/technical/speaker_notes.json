@@ -1,0 +1,352 @@
+[
+ {
+  "slide": 1,
+  "title": "ICPAC INTERNSHIP RESEARCH · 24 NOVEMBER 2026",
+  "section": "",
+  "time": "",
+  "notes": ""
+ },
+ {
+  "slide": 2,
+  "title": "Internship objectives, research journey and the answer",
+  "section": "00 · OVERVIEW",
+  "time": "0:50",
+  "notes": "12.2% = 1 - 15.156/17.269 (GLOBAL_METRICS.csv of the refit retrospective). 245 drivers / 175 ready: HPC readiness check of 23 Nov 2026."
+ },
+ {
+  "slide": 3,
+  "title": "Literature review: what I read and what I took from it",
+  "section": "01 · LITERATURE REVIEW",
+  "time": "1:15",
+  "notes": "Four lessons on the left shaped every experiment; the table lists what was used and what comes next. DOIs in the appendix."
+ },
+ {
+  "slide": 4,
+  "title": "Data, the Week-2 target and how it was prepared",
+  "section": "02 · DATA AND PREPROCESSING",
+  "time": "1:00",
+  "notes": "Counts: FINAL_REFIT_MODEL_MANIFEST.json (647,228,800 rows; 3,148 cases); test rows 113,285,600. 0.05 degrees is the verification grid: interpolation does not create native 5 km skill."
+ },
+ {
+  "slide": 5,
+  "title": "Feature preparation: 30 atmospheric summaries to 17 frozen PCs",
+  "section": "02 · FEATURES",
+  "time": "0:50",
+  "notes": "The fifteen diagnostics are derived quantities, not fifteen raw variables. PCA fitted on 2005-2019 (pre-refit) and 2005-2021 (refit)."
+ },
+ {
+  "slide": 6,
+  "title": "17 components keep 95.4% of the upper-air variance",
+  "section": "02 · FEATURES",
+  "time": "0:45",
+  "notes": "Scree of ATMOS30_PCA_REFIT_2005_2021.npz (the refit's PCA): explained variance per component and cumulative; 17 kept. From deck_extras.py inputs on the HPC, 6 Dec 2026."
+ },
+ {
+  "slide": 7,
+  "title": "Statistical calibration methods tried before machine learning",
+  "section": "03 · STATISTICAL CALIBRATION",
+  "time": "1:30",
+  "notes": "F forecast, O observation, bars are training means. Screening grid from canonical_fullgrid_stats_mbc.py; the full HPC ranking CSV was not available locally. MBC validation RMSE 14.374."
+ },
+ {
+  "slide": 8,
+  "title": "MBC lowers ECMWF rainfall most from June to October",
+  "section": "03 · WHAT MBC DOES",
+  "time": "1:00",
+  "notes": "The monthly factor R multiplies the ECMWF ensemble mean in each cell. Below 1 means ECMWF is too wet there. Median, 10th and 90th percentile across all 205,999 cells, from extract_hybrid_technical.py on the HPC (6 Dec 2026, MBC_monthly_prior500_cap3, 2005-2021 factors used for inference). March is the exception: ECMWF is too dry at the start of the long rains."
+ },
+ {
+  "slide": 9,
+  "title": "Where MBC corrects ECMWF, month by month",
+  "section": "03 · WHAT MBC DOES",
+  "time": "1:00",
+  "notes": "04_mbc_factor_maps.png from extract_hybrid_technical.py (HPC, 6 Dec 2026): the 2005-2021 monthly factors used for inference, MBC_monthly_prior500_cap3. Log colour scale."
+ },
+ {
+  "slide": 10,
+  "title": "Baselines and the July benchmark",
+  "section": "03 · FIRST BENCHMARKS",
+  "time": "1:00",
+  "notes": "Development comparison 2020-2021 (sequential). July proof of concept: held-out July 2021-2023, 48 starts; separate from the full-year tests."
+ },
+ {
+  "slide": 11,
+  "title": "The experiments that led to CatBoost, in order",
+  "section": "04 · EXPERIMENTS",
+  "time": "1:00",
+  "notes": "E1: docs/hpc_integration_report.md (MBC_EXPERIMENT_20261005; 378 trees depth 7; validation RMSE 14.05, MAE 6.97, bias -0.29, r 0.93; E1 MBC R = clip(O/max(F,0.1), 0.05, 20)). E2: foundational_validation_independent_comparison.csv. E3: T01_independent_regional_metrics.csv. E4: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
+ },
+ {
+  "slide": 12,
+  "title": "Four tree-based models, explained as a forecaster would",
+  "section": "04 · MACHINE LEARNING",
+  "time": "1:30",
+  "notes": "CatBoost and LightGBM scores: PRE_REFIT_INDEPENDENT_2022_2024_20261025/tables/foundational_validation_independent_comparison.csv (14.280/15.204 and 14.383/15.238). Random forest and XGBoost scores are not in the frozen verification tables: quote them from the experiment notes if asked. CatBoost settings: FINAL_REFIT_MODEL_MANIFEST.json (300 iterations, depth 6, learning rate 0.05, l2_leaf_reg 8, RMSE loss)."
+ },
+ {
+  "slide": 13,
+  "title": "Full-year model comparison and the 16 configurations",
+  "section": "04 · BEFORE LOYO",
+  "time": "1:15",
+  "notes": "Historical 537-case cohort; a later target/calibration audit remains open, so these are not ranked with the 551-case refit retrospective. CatBoost led RMSE; random forest had slightly lower MAE. More atmospheric inputs (Atmos37) improved bias but not aggregate RMSE."
+ },
+ {
+  "slide": 14,
+  "title": "The machine-learning workflow, as a flowchart",
+  "section": "04 · ML WORKFLOW",
+  "time": "0:50",
+  "notes": "Walk the arrows: data, preprocessing, MBC with leave-one-year-out and PCA, the residual target, the four tree models, the choice on 2020-2021, the single 2022-2024 test, the refit and weekly operation."
+ },
+ {
+  "slide": 15,
+  "title": "Later comparison favoured the 24-input CatBoost",
+  "section": "04 · SELECTION",
+  "time": "0:50",
+  "notes": "foundational_validation_independent_comparison.csv and T01_independent_regional_metrics.csv. Policy choices also consulted the test years, so the 2022-2024 reuse is retrospective."
+ },
+ {
+  "slide": 16,
+  "title": "Training on 647 million rows: 300 trees in 15.6 hours",
+  "section": "04 · TRAINING",
+  "time": "0:50",
+  "notes": "learn_error.tsv of the final refit (FINAL_REFIT_CATBOOST_2005_2021_V1/logs); fit time from time_left.tsv: 15.58 h, 187 s per tree. Rows: FULL_REFIT_FEATURE_STORE_MANIFEST.json."
+ },
+ {
+  "slide": 17,
+  "title": "What the model learned: SHAP values",
+  "section": "04 · EXPLAINING THE MODEL",
+  "time": "1:00",
+  "notes": "Mean |SHAP| of the refit CatBoost on 300,000 sampled training rows (25,000 per month); expected value -0.024 mm/week; correction sd 2.28 vs residual sd 13.85, correlation 0.28. From extract_hybrid_technical.py (HPC, 6 Dec 2026). SHAP: Lundberg and Lee (2017)."
+ },
+ {
+  "slide": 18,
+  "title": "Leave-one-year-out (LOYO) and the final refit",
+  "section": "05 · HONEST TESTING",
+  "time": "1:15",
+  "notes": "LOYO: provenance/canonical_prepare_fullgrid_ml.py ('2005-2019 train: LOYO MBC by year') and refit_pipeline.py (target 'CHIRPS minus LOYO MBC'). LOYO prevents leakage in the residual target; it is not a cross-validation of CatBoost's settings. Refit CI: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
+ },
+ {
+  "slide": 19,
+  "title": "Honest evidence: separate lineages, cohorts and claims",
+  "section": "05 · SCIENTIFIC AUDIT",
+  "time": "0:50",
+  "notes": "A held-out period stops being a fresh test once its scores influenced a choice. Website availability, a readable model and independent scientific validation are different checks."
+ },
+ {
+  "slide": 20,
+  "title": "12% lower error than raw ECMWF, most of it from MBC",
+  "section": "06 · RESULTS, 2022–2024",
+  "time": "1:00",
+  "notes": "GLOBAL_METRICS.csv of the refit retrospective. The y-axis starts at 14 mm/week: say so. ROC AUC at 25 mm/week: figures/07_ROC_25mm.png (raw 0.937, MBC 0.949, CatBoost + MBC 0.951)."
+ },
+ {
+  "slide": 21,
+  "title": "Where the error falls: RMSE maps, 2022–2024",
+  "section": "06 · VERIFICATION MAPS",
+  "time": "1:00",
+  "notes": "Maps: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/02_RMSE_RAW_MBC_REFIT_POLICIES.png and 05_ADDED_VALUE_OVER_RAW.png (panels cropped). mm/week, 551 cases, 0.05 degree."
+ },
+ {
+  "slide": 22,
+  "title": "Where the corrected forecast is wet or dry, and when it helps",
+  "section": "06 · BIAS, CORRELATION, SEASONS",
+  "time": "1:00",
+  "notes": "551-case stored retrospective. Bias = forecast minus observed. SEASONAL_METRICS.csv; seasons are initialisation seasons. COUNTRY_METRICS_NAMED.csv."
+ },
+ {
+  "slide": 23,
+  "title": "Corrected forecasts recover the observed rainfall pattern",
+  "section": "06 · MEAN RAINFALL, 2022–2024",
+  "time": "1:00",
+  "notes": "Mean Week-2 rainfall over the 551 forecasts of 2022-2024, mm/week, same colour scale. Source: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/01_MEAN_RAINFALL_CHIRPS_RAW_MBC_REFIT.png."
+ },
+ {
+  "slide": 24,
+  "title": "Skill maps: where the correction removes the most error",
+  "section": "06 · SKILL MAPS",
+  "time": "1:00",
+  "notes": "Skill = 1 - RMSE(model)/RMSE(raw) per 0.05° cell, 2022-2024, colour scale capped at ±30%. Right: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Sources: maps/07_SPATIAL_SKILL_RELATIVE_RAW_PERCENT.png and maps/06_ADDED_VALUE_BEYOND_REFIT_MBC.png of the refit retrospective."
+ },
+ {
+  "slide": 25,
+  "title": "MBC + AI/ML beats raw ECMWF in 89% of weeks",
+  "section": "06 · WEEK BY WEEK",
+  "time": "1:00",
+  "notes": "Each dot is one forecast (domain RMSE, cos-latitude weighted); lines are 15-forecast means. Computed here from tables/per_case_metrics.csv of the refit retrospective (551 forecasts)."
+ },
+ {
+  "slide": 26,
+  "title": "Month by month: AI/ML improves on MBC in 31 of 36 months",
+  "section": "06 · WHEN IT HELPS",
+  "time": "1:00",
+  "notes": "Top: percentage of raw ECMWF's RMSE removed by MBC + AI/ML, per calendar month of each year (red = better, as on the maps). Bottom: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Computed here from the year_month rows of tables/all_continuous_metrics.csv."
+ },
+ {
+  "slide": 27,
+  "title": "Rain events: fewer false alarms, but heavy rain is still missed",
+  "section": "06 · EVENTS",
+  "time": "1:15",
+  "notes": "Performance diagram (Roebber 2009): probability of detection against success ratio; grey curves are critical success index, dashed lines frequency bias. Sources: tables/event_contingency_scores.csv and deterministic_discrimination_roc.csv of the refit retrospective."
+ },
+ {
+  "slide": 28,
+  "title": "How sure are we? The gains hold when the months are resampled",
+  "section": "06 · UNCERTAINTY",
+  "time": "1:00",
+  "notes": "Dots are the RMSE differences over all 551 forecasts, bars 95% intervals. The first three rows are computed here from tables/per_case_metrics.csv (block = calendar month, 4,000 resamples, seed 20261206); the refit row is tables/PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
+ },
+ {
+  "slide": 29,
+  "title": "Below, near or above normal: MBC adds categorical skill",
+  "section": "06 · TERCILES",
+  "time": "1:00",
+  "notes": "Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 forecasts and observations categorised; Heidke skill corrects for chance. Caveat: in this run, dry cells whose lower tercile is 0 mm count dry weeks as near-normal hits, so the far north looks high; a rerun that leaves those cells out is pending. deck_extras.py terciles, HPC 6 Dec 2026."
+ },
+ {
+  "slide": 30,
+  "title": "Case study: 8–14 April 2024, during the long-rains floods",
+  "section": "06 · CASE STUDY",
+  "time": "1:00",
+  "notes": "Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. deck_extras.py terciles, HPC 6 Dec 2026."
+ },
+ {
+  "slide": 31,
+  "title": "Where the model helps most, and where it still struggles",
+  "section": "06 · SEASONS AND EXTREMES",
+  "time": "1:00",
+  "notes": "Skill: DETERMINISTIC_SKILL_AGAINST_REFIT_CLIMATOLOGY.csv (months are initialisation months). Extremes: RAINFALL_INTENSITY_METRICS.csv (CatBoost bias -69.10 mm/week for observed >= 100; +2.84 for 0-1 mm). Squared-error training pulls extremes towards the mean: one reason for probabilistic models and more drivers."
+ },
+ {
+  "slide": 32,
+  "title": "Probabilities from the ensemble, and the live forecasts",
+  "section": "06 · RELIABILITY AND LIVE WEEKS",
+  "time": "1:00",
+  "notes": "Reliability and ROC: refit retrospective figures, 2022-2024; ensemble probability AUC 0.921 for the raw 10-member ensemble. Live weeks: verification summary of 6 Nov 2026 and the service on 23-24 Nov."
+ },
+ {
+  "slide": 33,
+  "title": "Why add drivers, and where the 245-driver download stands",
+  "section": "07 · CLIMATE DRIVERS",
+  "time": "1:15",
+  "notes": "Readiness check on the HPC, 23 Nov 2026 (feature_dependencies_245.csv against the files present). The groups follow the 245-predictor catalogue (79 names recovered from earlier work, 166 proposed). Download counts from ~/status.sh at 14:28 EAT on 23 Nov. Plan: keep a group only if it lowers RMSE and CRPS under leave-one-year-out validation (SHAP and grouped ablation). The biggest blockers are IVT (7 drivers) and the 925 hPa fields."
+ },
+ {
+  "slide": 34,
+  "title": "The 119 candidate inputs, in nine groups",
+  "section": "07 · CLIMATE DRIVERS",
+  "time": "1:00",
+  "notes": "Column list of the full-mask driver table (features_full/FEATURE_TABLE_MANIFEST.json); counts from deck_extras.py inputs (HPC, 6 Dec 2026); group contents from group_pca.py. Each group is reduced by PCA fitted on 2005-2021; the number kept follows Kaiser, broken stick, North and variance criteria (appendix)."
+ },
+ {
+  "slide": 35,
+  "title": "First results with the 119 inputs: every linear model beats MBC",
+  "section": "07 · 119-INPUT STUDY",
+  "time": "1:00",
+  "notes": "Group 2a linear models refitted leave-one-year-out (17 folds) on the 1-in-64 cell sample, RMSE 2006-2021 against MBC 13.966 mm/week (group2a_linear.py, HPC job 4199, LINEAR_METRICS.csv). Lasso keeps the operational inputs plus G1 components 4 and 8 in every fold. Sample metrics: not comparable with the 2022-2024 full-grid numbers."
+ },
+ {
+  "slide": 36,
+  "title": "The AI/ML ecosystem behind the forecast service",
+  "section": "08 · FROM RESEARCH TO OPERATIONS",
+  "time": "0:50",
+  "notes": "AI is the broad field; ML learns from data; deep learning uses multilayer networks. A useful AI system connects data, models, evidence, interfaces and operations."
+ },
+ {
+  "slide": 37,
+  "title": "The weekly MBC + AI/ML service",
+  "section": "08 · FROM RESEARCH TO OPERATIONS",
+  "time": "1:00",
+  "notes": "Live site: icpac-ml-ai-product-three.vercel.app. Screens from a local test run. The frontend computes nothing scientific: every number comes from the API. The service moved from Azure to Hugging Face (API) and Vercel (website) in November 2026."
+ },
+ {
+  "slide": 38,
+  "title": "The Forecaster Copilot: an agent that answers from the forecast",
+  "section": "08 · THE COPILOT",
+  "time": "0:50",
+  "notes": "chatbot/agent.py: 18 tools (get_forecast, get_country_forecast, compare_countries, get_verification, get_seasonal_skill, get_weekly_bulletin, revise_bulletin, translate_bulletin, get_rainfall_monitoring, get_data_sources, get_model_info, show_map, list_forecast_weeks, compare_uploaded_forecast, search_references, search_web, search_wikipedia, read_web_page). General questions are answered from the model's knowledge; only ICPAC figures must come from tools."
+ },
+ {
+  "slide": 39,
+  "title": "Bulletins: evidence first, readable language second",
+  "section": "08 · THE WEEKLY BULLETIN",
+  "time": "0:50",
+  "notes": "Format v4 of the bulletin: How Last Week's Forecast Did carries the forecast map and every observation's map with their scores. The preview uses test data."
+ },
+ {
+  "slide": 40,
+  "title": "Models worth trying next, and why they can beat the four trees",
+  "section": "09 · NEXT MODELS",
+  "time": "1:00",
+  "notes": "From docs/model_roadmap.md. Order of value for a small team: probabilities first (no new data needed), then whole-map models, then AI-model inputs. All are judged against the current MBC + AI/ML on CRPS, Brier scores at 50 and 200 mm/week and reliability."
+ },
+ {
+  "slide": 41,
+  "title": "Downscaling and fine-tuning AI models for the ICPAC region",
+  "section": "09 · ROADMAP",
+  "time": "1:00",
+  "notes": "First realistic experiment: MBC against a residual U-Net with rainfall, circulation and terrain on a fixed fine grid. Success: held-out gains in spatial and event skill with calibrated uncertainty. Check licences: GenCast and Aurora weights are non-commercial. Progress through acceptance gates, not calendar promises."
+ },
+ {
+  "slide": 42,
+  "title": "Training and knowledge exchange at ICPAC",
+  "section": "10 · CAPACITY",
+  "time": "0:40",
+  "notes": "Pre-GHACOF 74, the cGAN workshop in Naivasha and FCPTW-9."
+ },
+ {
+  "slide": 43,
+  "title": "Acknowledgements",
+  "section": "",
+  "time": "0:40",
+  "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
+ },
+ {
+  "slide": 44,
+  "title": "“All models are wrong, but some are useful.”",
+  "section": "",
+  "time": "0:15",
+  "notes": "Thank the audience. The appendix follows for questions."
+ },
+ {
+  "slide": 45,
+  "title": "Error by country, 2022–2024 (RMSE, mm/week)",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "COUNTRY_METRICS_NAMED.csv of the refit retrospective. Lowest value per row in green."
+ },
+ {
+  "slide": 46,
+  "title": "Four ways to issue the final rainfall",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "T01_independent_regional_metrics.csv (pre-refit) and GLOBAL_METRICS.csv (refit)."
+ },
+ {
+  "slide": 47,
+  "title": "Live forecasts, Aug–Nov 2026: 17 verified weeks",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "Verification summary of 6 Nov 2026."
+ },
+ {
+  "slide": 48,
+  "title": "Selected literature and sources",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "References from the project synthesis and primary sources."
+ },
+ {
+  "slide": 49,
+  "title": "How the leading inputs change the correction (SHAP dependence)",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "SHAP dependence of the six leading inputs, 300,000 sampled training rows (extract_hybrid_technical.py, HPC 6 Dec 2026)."
+ },
+ {
+  "slide": 50,
+  "title": "Driver groups: how many components each keeps",
+  "section": "APPENDIX",
+  "time": "",
+  "notes": "selection_criteria.csv and the scree plots of pca_figures.py (ICPAC_WEEK2_DRIVERS_245_V1/figures/pca), copied by deck_extras.py inputs."
+ }
+]

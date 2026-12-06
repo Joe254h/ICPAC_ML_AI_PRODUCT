@@ -22,6 +22,7 @@ import argparse
 import collections
 import copy
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -825,8 +826,42 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
                 if "Meeting assistant" in p.text:
                     p._p.getparent().remove(p._p)
     log.append(f"slides now {len(D.prs.slides)}")
+    # speaker notes go to their own document (build_notes_docx.js), not into the deck
+    notes = export_notes(D)
+    NOTES_JSON.write_text(json.dumps(notes, indent=1, ensure_ascii=False))
+    log.append(
+        f"speaker notes of {sum(1 for n in notes if n['notes'])} slides -> {NOTES_JSON.name}; cleared"
+    )
     D.prs.save(str(deck_out))
     return log
+
+
+NOTES_JSON = HERE / "speaker_notes.json"
+
+
+def export_notes(D) -> list[dict]:
+    """Every slide's speaker notes, in the final order, then removed from the slides."""
+    import re
+
+    out = []
+    for i, sl in enumerate(D.prs.slides, 1):
+        title = next((sh.text_frame.text for sh in sl.shapes
+                      if sh.is_placeholder and sh.placeholder_format.type == 1), "")  # fmt: skip
+        kicker = next((sh.text_frame.text for sh in sl.shapes if not sh.is_placeholder and sh.has_text_frame
+                       and sh.top < Inches(0.4) and sh.text_frame.text.strip()), "")  # fmt: skip
+        text, minutes = "", ""
+        if sl.has_notes_slide and sl.notes_slide.notes_text_frame is not None:
+            text = sl.notes_slide.notes_text_frame.text.strip()
+            m = re.match(r"\[(\d+:\d+)\]\s*", text)
+            if m:
+                minutes, text = m.group(1), text[m.end() :]
+            sl.notes_slide.notes_text_frame.text = ""
+        if not title:  # title and closing slides keep their text in other boxes
+            title = next((sh.text_frame.text.split("\n")[0] for sh in sl.shapes if sh.has_text_frame
+                          and len(sh.text_frame.text) > 20), "")  # fmt: skip
+        out.append({"slide": i, "title": title.replace("\n", " ").strip(), "section": kicker.strip(),
+                    "time": minutes, "notes": text})  # fmt: skip
+    return out
 
 
 # ------------------------------------------------------------------ HPC material (6 Dec 2026)
@@ -1036,7 +1071,7 @@ def hpc_section(D, H: Path) -> list[str]:
         "[0:50] learn_error.tsv of the final refit (FINAL_REFIT_CATBOOST_2005_2021_V1/logs); fit time "
         "from time_left.tsv: 15.58 h, 187 s per tree. Rows: FULL_REFIT_FEATURE_STORE_MANIFEST.json.",
     )
-    D.move(c, position(D, "Leave-one-year-out"))
+    D.move(c, position(D, "Later comparison favoured"))  # before section 05 (LOYO)
 
     d = D.new("What the model learned: SHAP values", "04 · EXPLAINING THE MODEL")
     D.picture(d, H / "02_shap_importance.png", 0.6, 1.3, h=5.65)
@@ -1234,13 +1269,13 @@ def hpc_section(D, H: Path) -> list[str]:
     for r in crit:
         rows.append([r["group"], r["variables"], r["kaiser"], r["broken_stick"], r["v90"], r["selected"],
                      f"{float(r['variance_selected']):.1f}%"])  # fmt: skip
-    add_table(j, 0.6, 1.35, 7.4, rows, [2.7, 0.85, 0.7, 0.95, 0.75, 0.6, 0.85], font=10)
-    D.picture(j, H / "G1_scree.png", 0.6, 4.35, h=2.55)
+    add_table(j, 0.6, 1.35, 12.1, rows, [4.6, 1.2, 1.1, 1.4, 1.2, 1.0, 1.6], font=11)
+    D.picture(j, H / "G1_scree.png", 0.6, 4.35, h=2.6)
     D.caption(
         j,
-        7.5,
-        5.4,
+        8.1,
         5.2,
+        4.6,
         "Example: G1 scree, with sampling error (North), the Kaiser line, the broken stick and the 12 components kept",
     )
     D.notes(
