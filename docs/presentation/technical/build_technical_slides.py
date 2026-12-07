@@ -841,6 +841,12 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
         for sh in list(sl.shapes):
             if sh.has_text_frame and sh.text_frame.text.strip().startswith("Sangura Joel Nyongesa · ICPAC"):
                 sh._element.getparent().remove(sh._element)
+    # QR code of the forecast platform on the closing slide (assets/qr_platform.png, made with segno)
+    qr = HERE / "assets" / "qr_platform.png"
+    if qr.is_file():
+        last = _find_slide(D, "Thank you")
+        D.picture(last, qr, 9.75, 1.6, w=2.7)
+        D.caption(last, 9.45, 4.4, 3.3, "Scan to open the forecast platform")
     log.append(f"slides now {len(D.prs.slides)}")
     times = arrange_talk(D)
     log.append(f"talk: {len(times)} slides, the rest in the appendix")
