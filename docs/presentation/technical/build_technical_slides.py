@@ -821,6 +821,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
     if (hpc / "02_shap_importance.png").is_file():
         log += hpc_section(D, hpc)
     log += claude_section(D)
+    log += talk_slides(D, hpc)
     # --- remove the meeting recorder, last: python-pptx names a new slide after the
     # slide count, so deleting earlier would give two slides the same file name
     D.delete(original[26])
@@ -831,8 +832,12 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
                 if "Meeting assistant" in p.text:
                     p._p.getparent().remove(p._p)
     log.append(f"slides now {len(D.prs.slides)}")
+    times = arrange_talk(D)
+    log.append(f"20-minute talk: {len(times)} slides, the rest in the appendix")
     # speaker notes go to their own document (build_notes_docx.js), not into the deck
     notes = export_notes(D)
+    for n in notes:  # the talk's own timing; appendix slides are for questions
+        n["time"] = times.get(n["slide"], "")
     NOTES_JSON.write_text(json.dumps(notes, indent=1, ensure_ascii=False))
     log.append(
         f"speaker notes of {sum(1 for n in notes if n['notes'])} slides -> {NOTES_JSON.name}; cleared"
@@ -975,6 +980,184 @@ def position(D, prefix: str) -> int:
             ):
                 return i
     raise KeyError(prefix)
+
+
+# ------------------------------------------------------------------ the 20-minute talk
+#: The talk, in order: a title prefix (or a phrase in the slide's text) and its time. Every
+#: other slide goes to the appendix, for questions.
+TALK = [
+    ("ICPAC INTERNSHIP RESEARCH", "0:20"),
+    ("Internship objectives", "1:00"),
+    ("Data, the Week-2 target", "1:00"),
+    ("MBC lowers ECMWF rainfall most", "1:00"),
+    ("The machine-learning workflow", "1:10"),
+    ("Full-year model comparison", "1:00"),
+    ("Training and explanation", "1:15"),
+    ("Leave-one-year-out (LOYO)", "1:10"),
+    ("12% lower error", "1:15"),
+    ("Skill maps", "1:00"),
+    ("When the correction helps", "1:00"),
+    ("Rain events and uncertainty", "1:15"),
+    ("Below, near or above normal", "1:00"),
+    ("First results with the 119 inputs", "1:10"),
+    ("The weekly MBC + AI/ML service", "0:50"),
+    ("The Copilot: Claude reasons", "1:15"),
+    ("Conclusions", "1:30"),
+    ("Acknowledgements", "0:20"),
+    ("“All models are wrong", "0:10"),
+]
+
+
+def _slide_text(sl) -> str:
+    return "\n".join(sh.text_frame.text for sh in sl.shapes if sh.has_text_frame)
+
+
+def _find_slide(D, prefix: str):
+    for sl in D.prs.slides:
+        title = next((sh.text_frame.text for sh in sl.shapes
+                      if sh.is_placeholder and sh.placeholder_format.type == 1), "")  # fmt: skip
+        if title.startswith(prefix):
+            return sl
+    for sl in D.prs.slides:
+        if any(line.startswith(prefix) for line in _slide_text(sl).split("\n")):
+            return sl
+    raise KeyError(prefix)
+
+
+def arrange_talk(D) -> dict[int, str]:
+    """Put the talk's slides first, in TALK order, and mark the rest as appendix. Returns
+    the talk's times by slide number."""
+    talk = [(_find_slide(D, prefix), t) for prefix, t in TALK]
+    lst = D.prs.slides._sldIdLst
+    pairs = [(D.prs.slides.get(int(el.get("id"))), el) for el in lst]
+    el_of = {id(sl.part): el for sl, el in pairs}
+    chosen = {id(sl.part) for sl, _ in talk}
+    rest = [(sl, el) for sl, el in pairs if id(sl.part) not in chosen]
+    rest = [p for p in rest if not _kicker(p[0]).startswith("APPENDIX")] + [
+        p for p in rest if _kicker(p[0]).startswith("APPENDIX")
+    ]
+    for el in list(lst):
+        lst.remove(el)
+    for sl, _ in talk:
+        lst.append(el_of[id(sl.part)])
+    for sl, el in rest:
+        lst.append(el)
+        box = _kicker_box(sl)
+        if box is not None and not box.text_frame.text.startswith("APPENDIX"):
+            set_text(box, "APPENDIX · " + box.text_frame.text)
+    return {i: t for i, (_, t) in enumerate(talk, 1)}
+
+
+def _kicker_box(sl):
+    return next((sh for sh in sl.shapes if not sh.is_placeholder and sh.has_text_frame
+                 and sh.top < Inches(0.4) and sh.text_frame.text.strip()), None)  # fmt: skip
+
+
+def _kicker(sl) -> str:
+    box = _kicker_box(sl)
+    return box.text_frame.text if box is not None else ""
+
+
+def talk_slides(D, H: Path) -> list[str]:
+    """Four slides that put two related figures, or four boxes, side by side for the
+    20-minute talk; the slides they combine stay in the appendix."""
+    A = HERE / "assets"
+    # training and SHAP
+    t = D.new("Training and explanation: what CatBoost learned", "04 · TRAINING AND SHAP")
+    D.picture(t, H / "01_learning_curve.png", 0.6, 1.6, w=6.0)
+    D.picture(t, H / "02_shap_importance.png", 7.82, 1.3, h=3.8)
+    D.callout(t, 0.6, 5.25, 6.0, 1.6, "Training", [
+        "300 trees on all 647 million rows of 2005-2021: 15.6 hours, 187 s per tree.",
+        "Training error 13.86 to 13.42 mm/week and still falling: held-out years decide, not this curve.",
+    ])  # fmt: skip
+    D.callout(t, 6.85, 5.25, 5.9, 1.6, "What SHAP shows", [
+        "Leading inputs: upper-air pattern 1, ensemble spread, the MBC value, pattern 4, latitude.",
+        "A small, targeted correction: spread 2.3 mm/week against a 13.8 mm/week error.",
+    ], kind="amber")  # fmt: skip
+    D.notes(t, "Left: the training curve of the operational CatBoost, 300 trees fitted on every 0.05 "
+            "degree cell of 3,148 forecasts. Error still falls at 300 trees, but whether more trees help is "
+            "decided on held-out years, not on training error. Right: SHAP splits each correction into "
+            "the share of every input, in mm/week. Upper-air pattern 1, the ensemble spread and the MBC "
+            "value lead; the correction is small (sd 2.3) next to the error (sd 13.8), so CatBoost nudges "
+            "MBC rather than rewriting it. SHAP explains the model, not the atmosphere. HPC export, 6 Dec "
+            "2026.")  # fmt: skip
+
+    # week by week and month by month
+    w = D.new("When the correction helps: week by week and month by month", "06 · WHEN IT HELPS")
+    D.picture(w, A / "weekly_skill.png", 0.6, 1.35, w=6.0)
+    D.picture(w, A / "year_month_skill.png", 6.85, 1.35, w=5.9)
+    D.callout(w, 6.85, 4.3, 5.9, 2.0, "Reading the two charts", [
+        "MBC + AI/ML beats raw ECMWF in 89% of weeks; MBC alone in 87%.",
+        "The largest gains come every June to September, when raw ECMWF is worse than climatology.",
+        "AI/ML improves on MBC in 31 of 36 months (67% of weeks).",
+    ])  # fmt: skip
+    D.notes(w, "Left: share of raw ECMWF's error removed, forecast by forecast (dots) and as a "
+            "15-forecast mean (lines); June to September shaded. Right, top: % of raw RMSE removed by "
+            "MBC + AI/ML for each month of 2022-2024; bottom: the further cut by AI/ML over MBC, red where "
+            "AI/ML helps. The gain is seasonal and repeats each year; AI/ML adds most in the rainy season "
+            "of the north.")  # fmt: skip
+
+    # events and uncertainty
+    e = D.new("Rain events and uncertainty: fewer false alarms, gains that hold", "06 · EVENTS AND UNCERTAINTY")
+    D.picture(e, A / "performance_diagram.png", 1.5, 1.3, h=3.75)
+    D.picture(e, A / "bootstrap_forest.png", 7.18, 1.3, h=3.75)
+    D.callout(e, 0.6, 5.2, 6.0, 1.65, "Rain events (performance diagram)", [
+        "At 50 mm/week: frequency bias 1.04 to 0.65, success ratio 0.46 to 0.66.",
+        "Wet and dry weeks told apart well: ROC area 0.94-0.95. Above 100 mm: only 8% detected.",
+    ])  # fmt: skip
+    D.callout(e, 6.85, 5.2, 5.9, 1.65, "Month-block bootstrap (36 months, 4,000 resamples)", [
+        "MBC + AI/ML minus raw: -2.11 mm/week [-2.60, -1.65].",
+        "MBC + AI/ML minus MBC: -0.21 [-0.33, -0.09]: small, but it excludes zero.",
+    ], kind="amber")  # fmt: skip
+    D.notes(e, "Left: top right is perfect; each line goes from light (1 mm) to heavy (100 mm) weeks. "
+            "The correction cuts over-forecasting and false alarms at 50 mm, but heavy rain is still "
+            "missed: that needs probabilities. Right: resampling whole calendar months keeps the weeks of "
+            "a month together, so the intervals are honest; both gains hold, and the refit is no worse than "
+            "the pre-refit model (-0.05, interval -0.11 to +0.02).")  # fmt: skip
+
+    # the Copilot and Claude, in one slide
+    c = D.new("The Copilot: Claude reasons, the tools give the numbers", "08 · THE COPILOT AND CLAUDE")
+    steps = [
+        ("2A78D6", "Question", "12 languages; files or images", False),
+        ("0F8A43", "Forecast read first", "for rainfall questions", False),
+        ("0B5D33", "Claude calls tools", "up to 6 rounds, 18 tools", False),
+        ("E9A818", "Figure check", "every mm and % in the tool results", True),
+        ("1BAF7A", "Answer", "with maps and sources", False),
+    ]  # fmt: skip
+    bw, gap = 2.06, 0.36
+    for i, (fill, head, sub, dark) in enumerate(steps):
+        x = 0.6 + i * (bw + gap)
+        flow_box(c, x, 1.35, bw, 1.0, fill, head, sub, dark)
+        if i < len(steps) - 1:
+            flow_arrow(c, x + bw + 0.05, 1.73)
+    boxes = [
+        ("What Claude does", ["Chooses the tools a question needs.",
+                              "Reads forecast, observations and verification together.",
+                              "Writes like a forecaster, in 12 languages."], "green"),
+        ("What the code decides", ["Numbers come only from the tools.",
+                                   "Read-only: no forecasts, approvals or publishing.",
+                                   "The model is a setting; it can be swapped."], "amber"),
+        ("What it brings", ["Bulletin drafts from the forecast, revised on request.",
+                            "Answers for member states in their languages.",
+                            "Compares another centre's forecast with ICPAC's."], "green"),
+        ("Trust", ["Every figure checked; one retry, then fixed sentences.",
+                   "Each answer records the tools it used.",
+                   "A forecaster approves every bulletin."], "amber"),
+    ]  # fmt: skip
+    for i, (head, lines, kind) in enumerate(boxes):
+        D.callout(c, 0.6 + i * 3.08, 2.65, 2.92, 3.15, head, lines, kind=kind)
+    D.caption(c, 0.6, 6.0, 12.15, "Claude through Anthropic's Messages API with tool use. If the figure "
+              "check fails twice, Claude declines or the service is down, the Copilot answers with checked, "
+              "fixed sentences.")  # fmt: skip
+    D.notes(c, "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. "
+            "Claude decides which of the service's tools it needs and calls them; the tools are the "
+            "service's own code and data, so Claude never computes the forecast. Before an answer is shown, "
+            "the code checks that every rainfall amount and percentage appears in what the tools returned; "
+            "one retry, then the Copilot falls back to fixed sentences. Claude brings understanding, "
+            "reasoning and language; the service keeps the numbers and the decisions. Details and the full "
+            "tool list are in the appendix.")  # fmt: skip
+    return ["20-minute talk: 4 combined slides (training and SHAP, when it helps, events and "
+            "uncertainty, the Copilot and Claude)"]
 
 
 def flow_box(slide, x, y, w, h, fill, head, sub, dark_text=False):
