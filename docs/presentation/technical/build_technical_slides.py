@@ -847,6 +847,13 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
         last = _find_slide(D, "Thank you")
         D.picture(last, qr, 9.75, 1.6, w=2.7)
         D.caption(last, 9.45, 4.4, 3.3, "Scan to open the forecast platform")
+        for sh in last.shapes:  # the written link goes to the forecasts page, as the QR code does
+            if sh.has_text_frame:
+                for para in sh.text_frame.paragraphs:
+                    for run in para.runs:
+                        if run.text.strip() == "icpac-ml-ai-product-three.vercel.app":
+                            run.text = "icpac-ml-ai-product-three.vercel.app/forecasts"
+                            run.hyperlink.address = PLATFORM_URL
     log.append(f"slides now {len(D.prs.slides)}")
     times = arrange_talk(D)
     log.append(f"talk: {len(times)} slides, the rest in the appendix")
@@ -863,6 +870,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
 
 
 NOTES_JSON = HERE / "speaker_notes.json"
+PLATFORM_URL = "https://icpac-ml-ai-product-three.vercel.app/forecasts"
 
 
 def export_notes(D) -> list[dict]:
