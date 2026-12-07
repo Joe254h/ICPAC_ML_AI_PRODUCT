@@ -832,6 +832,15 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
                 if "Meeting assistant" in p.text:
                     p._p.getparent().remove(p._p)
     D.delete(_find_slide(D, "Acknowledgements"))  # left out of the talk at the presenter's request
+    # no presenter footer on any slide (it sits on the content layout), nor on the closing slide
+    for layout in D.prs.slide_layouts:
+        for sh in list(layout.shapes):
+            if sh.has_text_frame and "AI/ML for Week-2 rainfall in Eastern Africa" in sh.text_frame.text:
+                sh._element.getparent().remove(sh._element)
+    for sl in D.prs.slides:
+        for sh in list(sl.shapes):
+            if sh.has_text_frame and sh.text_frame.text.strip().startswith("Sangura Joel Nyongesa · ICPAC"):
+                sh._element.getparent().remove(sh._element)
     log.append(f"slides now {len(D.prs.slides)}")
     times = arrange_talk(D)
     log.append(f"talk: {len(times)} slides, the rest in the appendix")
