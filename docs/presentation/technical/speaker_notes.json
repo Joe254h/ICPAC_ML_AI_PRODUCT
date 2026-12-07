@@ -1,7 +1,7 @@
 [
  {
   "slide": 1,
-  "title": "ICPAC INTERNSHIP RESEARCH · 24 NOVEMBER 2026",
+  "title": "ICPAC INTERNSHIP RESEARCH · DECEMBER 2026",
   "section": "",
   "time": "",
   "notes": ""
@@ -267,90 +267,104 @@
  },
  {
   "slide": 39,
+  "title": "How the Copilot works: Claude reasons, the tools give the numbers",
+  "section": "08 · THE COPILOT, INSIDE",
+  "time": "1:15",
+  "notes": "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. A question comes in; for rainfall questions the service reads this week's forecast first so Claude can answer in one step. Claude then decides which of the tools it needs (forecast, country, verification, seasonal skill, bulletin, monitoring, maps, references and web search) and calls them, up to six rounds. The tools are the service's own code and data: Claude never computes the forecast. Before the answer is shown, the code checks that every rainfall amount and percentage in it appears in what the tools returned; if not, Claude is told which figures and gets one chance to rewrite; a second failure blocks the answer and the Copilot falls back to fixed sentences. The division of labour is the point: Claude brings understanding, reasoning and language; the service keeps the numbers and the decisions. chatbot/agent.py."
+ },
+ {
+  "slide": 40,
+  "title": "What Claude brings to the forecast service",
+  "section": "08 · THE COPILOT, VALUE",
+  "time": "1:00",
+  "notes": "What it adds. For forecasters, time: Claude turns the computed bulletin into readable climate language, section by section; a section is kept only if it has the same paragraphs, every number is a forecast figure, it is no longer than before and it passes the tone check; otherwise the computed draft stands (chatbot/bulletin_writer.py, chatbot/tone.py). For users, reach: the forecast explained in twelve languages. For ICPAC, trust: the language model never supplies a number, and nothing is released without a forecaster. The provider is a setting, so ICPAC can change model or self-host without changing the service."
+ },
+ {
+  "slide": 41,
   "title": "Bulletins: evidence first, readable language second",
   "section": "08 · THE WEEKLY BULLETIN",
   "time": "0:50",
   "notes": "Format v4 of the bulletin: How Last Week's Forecast Did carries the forecast map and every observation's map with their scores. The preview uses test data."
  },
  {
-  "slide": 40,
+  "slide": 42,
   "title": "Models worth trying next, and why they can beat the four trees",
   "section": "09 · NEXT MODELS",
   "time": "1:00",
   "notes": "From docs/model_roadmap.md. Order of value for a small team: probabilities first (no new data needed), then whole-map models, then AI-model inputs. All are judged against the current MBC + AI/ML on CRPS, Brier scores at 50 and 200 mm/week and reliability."
  },
  {
-  "slide": 41,
+  "slide": 43,
   "title": "Downscaling and fine-tuning AI models for the ICPAC region",
   "section": "09 · ROADMAP",
   "time": "1:00",
   "notes": "First realistic experiment: MBC against a residual U-Net with rainfall, circulation and terrain on a fixed fine grid. Success: held-out gains in spatial and event skill with calibrated uncertainty. Check licences: GenCast and Aurora weights are non-commercial. Progress through acceptance gates, not calendar promises."
  },
  {
-  "slide": 42,
+  "slide": 44,
   "title": "Training and knowledge exchange at ICPAC",
   "section": "10 · CAPACITY",
   "time": "0:40",
   "notes": "Pre-GHACOF 74, the cGAN workshop in Naivasha and FCPTW-9."
  },
  {
-  "slide": 43,
+  "slide": 45,
   "title": "Conclusions: what the internship showed",
   "section": "CONCLUSIONS",
   "time": "1:30",
   "notes": "Answer the brief point by point. AI and ML do improve ECMWF's Week-2 rainfall over Eastern Africa: 12% lower RMSE in the 2022-2024 test and about 9% live. Most of it comes from correcting the dynamical model's bias (MBC, 11 points); CatBoost adds a smaller but consistent step (-0.21 mm/week, 95% CI -0.33 to -0.09). The method is the lesson: complement the dynamical model, do not replace it. Be plain about the limits: heavy rain and probabilities. The next gains are the new climate drivers (machine-learning run on 119 inputs now on the HPC), probabilistic models and AI weather models as inputs. Recommendation: keep MBC + AI/ML operational with MBC as fallback and verify live for a full year."
  },
  {
-  "slide": 44,
+  "slide": 46,
   "title": "Acknowledgements",
   "section": "",
   "time": "0:40",
   "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
  },
  {
-  "slide": 45,
+  "slide": 47,
   "title": "“All models are wrong, but some are useful.”",
   "section": "",
   "time": "0:15",
   "notes": "Thank the audience. The appendix follows for questions."
  },
  {
-  "slide": 46,
+  "slide": 48,
   "title": "Error by country, 2022–2024 (RMSE, mm/week)",
   "section": "APPENDIX",
   "time": "",
   "notes": "COUNTRY_METRICS_NAMED.csv of the refit retrospective. Lowest value per row in green."
  },
  {
-  "slide": 47,
+  "slide": 49,
   "title": "Four ways to issue the final rainfall",
   "section": "APPENDIX",
   "time": "",
   "notes": "T01_independent_regional_metrics.csv (pre-refit) and GLOBAL_METRICS.csv (refit)."
  },
  {
-  "slide": 48,
+  "slide": 50,
   "title": "Live forecasts, Aug–Nov 2026: 17 verified weeks",
   "section": "APPENDIX",
   "time": "",
   "notes": "Verification summary of 6 Nov 2026."
  },
  {
-  "slide": 49,
+  "slide": 51,
   "title": "Selected literature and sources",
   "section": "APPENDIX",
   "time": "",
   "notes": "References from the project synthesis and primary sources."
  },
  {
-  "slide": 50,
+  "slide": 52,
   "title": "How the leading inputs change the correction (SHAP dependence)",
   "section": "APPENDIX",
   "time": "",
   "notes": "SHAP dependence of the six leading inputs, 300,000 sampled training rows (extract_hybrid_technical.py, HPC 6 Dec 2026)."
  },
  {
-  "slide": 51,
+  "slide": 53,
   "title": "Driver groups: how many components each keeps",
   "section": "APPENDIX",
   "time": "",

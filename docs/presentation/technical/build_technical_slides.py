@@ -36,6 +36,8 @@ from pptx import Presentation  # noqa: E402
 from pptx.chart.data import CategoryChartData  # noqa: E402
 from pptx.dml.color import RGBColor  # noqa: E402
 from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_TICK_LABEL_POSITION  # noqa: E402
+from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN  # noqa: E402
 from pptx.util import Inches, Pt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -459,7 +461,7 @@ class Deck:
         c.left, c.top, c.width = Inches(x), Inches(y), Inches(w)
         self._text(c, text)
 
-    def big(self, slide, x, y, number, caption, colour):
+    def big(self, slide, x, y, number, caption, colour, w=None):
         num = self._find(
             self.tpl["big"], lambda s: s.has_text_frame and s.text_frame.text == "Jun–Sep"
         )
@@ -471,6 +473,8 @@ class Deck:
         a.left, a.top, b.left, b.top = Inches(x), Inches(y), Inches(x), Inches(y + 0.84)
         self._text(a, number, colour=colour)
         self._text(b, caption)
+        if w:
+            b.width = Inches(w)
 
     @staticmethod
     def picture(slide, path, x, y, w=None, h=None):
@@ -816,6 +820,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
     hpc = hpc or (HERE / "hpc")
     if (hpc / "02_shap_importance.png").is_file():
         log += hpc_section(D, hpc)
+    log += claude_section(D)
     # --- remove the meeting recorder, last: python-pptx names a new slide after the
     # slide count, so deleting earlier would give two slides the same file name
     D.delete(original[26])
@@ -970,6 +975,203 @@ def position(D, prefix: str) -> int:
             ):
                 return i
     raise KeyError(prefix)
+
+
+def flow_box(slide, x, y, w, h, fill, head, sub, dark_text=False):
+    """A coloured step box: a bold heading and one line under it."""
+    box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    box.fill.solid()
+    box.fill.fore_color.rgb = RGBColor.from_string(fill)
+    box.line.fill.background()
+    box.shadow.inherit = False
+    tf = box.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    for side in ("margin_left", "margin_right"):
+        setattr(tf, side, Inches(0.1))
+    colour = RGBColor.from_string("1B2A22" if dark_text else "FFFFFF")
+    for i, (text, size, bold) in enumerate(((head, 13, True), (sub, 10.5, False))):
+        para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        para.alignment = PP_ALIGN.CENTER
+        run = para.add_run()
+        run.text = text
+        run.font.size, run.font.bold, run.font.color.rgb = Pt(size), bold, colour
+        if i:
+            para.space_before = Pt(4)
+    return box
+
+
+def flow_arrow(slide, x, y):
+    arrow = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x), Inches(y), Inches(0.26), Inches(0.24))
+    arrow.fill.solid()
+    arrow.fill.fore_color.rgb = RGBColor.from_string("9AA19B")
+    arrow.line.fill.background()
+    arrow.shadow.inherit = False
+
+
+def set_text(shape, text):
+    """Replace a text box's words, keeping its first run's formatting."""
+    paras = shape.text_frame.paragraphs
+    for extra in paras[1:]:
+        extra._p.getparent().remove(extra._p)
+    runs = paras[0].runs
+    for extra in runs[1:]:
+        extra._r.getparent().remove(extra._r)
+    runs[0].text = text
+
+
+def claude_section(D) -> list[str]:
+    """How the Copilot uses Claude, and what it brings: two slides after the Copilot slide.
+    Also brings the original slides up to date (the Copilot runs on Claude, not Groq)."""
+    first = D.prs.slides[0]
+    for sh in first.shapes:
+        if sh.has_text_frame and sh.text_frame.text.startswith("ICPAC INTERNSHIP RESEARCH"):
+            set_text(sh, "ICPAC INTERNSHIP RESEARCH · DECEMBER 2026")
+    copilot = D.prs.slides[position(D, "The Forecaster Copilot") - 1]
+    for sh in copilot.shapes:
+        if not sh.has_text_frame:
+            continue
+        if sh.text_frame.text == "18 read-only tools the agent calls":
+            set_text(sh, "18 tools the agent calls (17 read-only)")
+        elif sh.text_frame.text == "Language model (agent)":
+            set_text(sh, "Claude (agent)")
+        elif "Groq" in sh.text_frame.text:
+            for para in sh.text_frame.paragraphs:
+                if "Groq" in para.text:
+                    for extra in para.runs[1:]:
+                        extra._r.getparent().remove(extra._r)
+                    para.runs[0].text = "Runs on Claude (Anthropic); other models can be swapped in"
+
+    a = D.new("How the Copilot works: Claude reasons, the tools give the numbers",
+              "08 · THE COPILOT, INSIDE")  # fmt: skip
+    steps = [
+        ("2A78D6", "1 · Question", "Any of 12 languages; a file or image may be attached", False),
+        ("0F8A43", "2 · Forecast read first", "Rain questions get this week's forecast up front", False),
+        ("0B5D33", "3 · Claude plans, calls tools", "Up to 6 rounds: 17 read-only tools, 1 draft tool", False),
+        ("E9A818", "4 · Figure check", "Every mm and % must be in the tool results; one retry", True),
+        ("1BAF7A", "5 · Answer", "With maps, sources and the list of tools used", False),
+    ]  # fmt: skip
+    w, gap = 2.06, 0.36
+    for i, (fill, head, sub, dark) in enumerate(steps):
+        x = 0.6 + i * (w + gap)
+        flow_box(a, x, 1.4, w, 1.35, fill, head, sub, dark)
+        if i < len(steps) - 1:
+            flow_arrow(a, x + w + 0.05, 1.955)
+    D.caption(
+        a,
+        0.6,
+        2.85,
+        11.8,
+        "If the figure check fails twice, Claude declines, or the service is unreachable, the Copilot "
+        "answers with checked, fixed sentences instead.",
+    )
+    D.callout(
+        a,
+        0.6,
+        3.45,
+        5.95,
+        3.4,
+        "What Claude does",
+        [
+            "Works out what the question needs and which tools give it.",
+            "Reads the forecast, observed rainfall and verification together.",
+            "Writes like a forecaster: where rain falls, why, and what it means for farming, water "
+            "and preparedness.",
+            "Translates answers and bulletins; reads uploaded files and images.",
+            "Drafts bulletin wording when a forecaster asks.",
+        ],
+    )
+    D.callout(
+        a,
+        6.8,
+        3.45,
+        5.95,
+        3.4,
+        "What the code decides, not Claude",
+        [
+            "Numbers come only from the service's tools: a figure no tool returned blocks the answer.",
+            "Read-only: it cannot run a forecast, approve or publish.",
+            "A bulletin draft keeps its layout, every figure and a plain tone, or the computed draft stands.",
+            "The forecaster reviews and approves before anything is sent.",
+            "The model is a setting: Claude by default, others can replace it.",
+        ],
+        kind="amber",
+    )
+    D.notes(
+        a,
+        "[1:15] The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. "
+        "A question comes in; for rainfall questions the service reads this week's forecast first so "
+        "Claude can answer in one step. Claude then decides which of the tools it needs (forecast, "
+        "country, verification, seasonal skill, bulletin, monitoring, maps, references and web search) "
+        "and calls them, up to six rounds. The tools are the service's own code and data: Claude never "
+        "computes the forecast. Before the answer is shown, the code checks that every rainfall amount "
+        "and percentage in it appears in what the tools returned; if not, Claude is told which figures "
+        "and gets one chance to rewrite; a second failure blocks the answer and the Copilot falls back "
+        "to fixed sentences. The division of labour is the point: Claude brings understanding, "
+        "reasoning and language; the service keeps the numbers and the decisions. chatbot/agent.py.",
+    )
+    D.move(a, position(D, "The Forecaster Copilot"))
+
+    b = D.new("What Claude brings to the forecast service", "08 · THE COPILOT, VALUE")
+    D.callout(
+        b,
+        0.6,
+        1.4,
+        3.95,
+        3.1,
+        "For forecasters",
+        [
+            "A first bulletin draft from the forecast: headline, decision note, rainfall and country focus.",
+            "Changes on request (shorter, stress one country) as a new draft version.",
+            "Verification, skill and season questions answered from the service's own scores.",
+        ],
+    )
+    D.callout(
+        b,
+        4.7,
+        1.4,
+        3.95,
+        3.1,
+        "For member states and users",
+        [
+            "Answers in English, Kiswahili, Amharic, Somali, Arabic, French, Tigrinya, Afaan Oromo, "
+            "Kinyarwanda, Kirundi, Luganda and Shona.",
+            "Plain climate language, with maps and sources.",
+            "Compares another centre's uploaded forecast with ICPAC's.",
+        ],
+    )
+    D.callout(
+        b,
+        8.8,
+        1.4,
+        3.95,
+        3.1,
+        "Trust, by design",
+        [
+            "No invented numbers: figures are checked against the tool results.",
+            "Each answer records the tools it used.",
+            "A person approves every bulletin; fixed sentences if Claude is unavailable.",
+        ],
+        kind="amber",
+    )
+    D.big(b, 0.8, 4.85, "12", "languages for answers and bulletins, including Kiswahili, Amharic, Somali and "
+          "Tigrinya", "#0B5D33", w=3.7)  # fmt: skip
+    D.big(b, 4.9, 4.85, "18", "tools Claude can call: 17 read-only, 1 that drafts a bulletin", "#1BAF7A",
+          w=3.7)  # fmt: skip
+    D.big(b, 9.0, 4.85, "100%", "of rainfall figures in forecast answers checked against the tool results",
+          "#E0802F", w=3.7)  # fmt: skip
+    D.notes(
+        b,
+        "[1:00] What it adds. For forecasters, time: Claude turns the computed bulletin into readable "
+        "climate language, section by section; a section is kept only if it has the same paragraphs, every "
+        "number is a forecast figure, it is no longer than before and it passes the tone check; otherwise "
+        "the computed draft stands (chatbot/bulletin_writer.py, chatbot/tone.py). For users, reach: the "
+        "forecast explained in twelve languages. For ICPAC, trust: the language model never supplies a "
+        "number, and nothing is released without a forecaster. The provider is a setting, so ICPAC can "
+        "change model or self-host without changing the service.",
+    )
+    D.move(b, position(D, "How the Copilot works"))
+    return ["Claude section: 2 slides after the Copilot; slide 1 date and slide 38 provider updated"]
 
 
 def hpc_section(D, H: Path) -> list[str]:
