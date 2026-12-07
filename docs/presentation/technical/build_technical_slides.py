@@ -833,7 +833,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
                     p._p.getparent().remove(p._p)
     log.append(f"slides now {len(D.prs.slides)}")
     times = arrange_talk(D)
-    log.append(f"20-minute talk: {len(times)} slides, the rest in the appendix")
+    log.append(f"talk: {len(times)} slides, the rest in the appendix")
     # speaker notes go to their own document (build_notes_docx.js), not into the deck
     notes = export_notes(D)
     for n in notes:  # the talk's own timing; appendix slides are for questions
@@ -987,27 +987,33 @@ def position(D, prefix: str) -> int:
 #: other slide goes to the appendix, for questions.
 TALK = [
     ("ICPAC INTERNSHIP RESEARCH", "0:15"),
-    ("Internship objectives", "0:50"),
+    ("Internship objectives", "1:00"),
+    ("Literature review", "0:50"),
     ("Data, the Week-2 target", "0:50"),
     ("17 components keep 95.4%", "0:45"),
+    ("Statistical calibration methods", "0:50"),
     ("MBC lowers ECMWF rainfall most", "0:50"),
+    ("Four tree-based models", "0:50"),
     ("The machine-learning workflow", "0:55"),
     ("Full-year model comparison", "0:50"),
     ("Training and explanation", "1:00"),
     ("Leave-one-year-out (LOYO)", "0:55"),
     ("12% lower error", "1:00"),
     ("Skill maps", "0:50"),
+    ("Error by country", "0:50", "06 · BY COUNTRY"),
     ("When the correction helps", "0:50"),
     ("Rain events and uncertainty", "1:00"),
+    ("Where the model helps most", "0:50"),
     ("Below, near or above normal", "0:45"),
     ("Case study: 8", "0:50"),
+    ("Probabilities from the ensemble", "0:50"),
+    ("Why add drivers", "0:50"),
     ("The 119 candidate inputs", "0:45"),
     ("First results with the 119 inputs", "0:50"),
-    ("Probabilities from the ensemble", "0:50"),
     ("The weekly MBC + AI/ML service", "0:40"),
     ("The Copilot: Claude reasons", "1:00"),
     ("Downscaling and fine-tuning", "0:45"),
-    ("Conclusions", "1:15"),
+    ("Conclusions", "1:30"),
     ("Acknowledgements", "0:15"),
     ("\u201cAll models are wrong", "0:10"),
 ]
@@ -1032,7 +1038,12 @@ def _find_slide(D, prefix: str):
 def arrange_talk(D) -> dict[int, str]:
     """Put the talk's slides first, in TALK order, and mark the rest as appendix. Returns
     the talk's times by slide number."""
-    talk = [(_find_slide(D, prefix), t) for prefix, t in TALK]
+    talk = [(_find_slide(D, entry[0]), entry[1]) for entry in TALK]
+    for (sl, _), entry in zip(talk, TALK):
+        if len(entry) > 2:  # a slide built for the appendix, now in the talk
+            box = _kicker_box(sl)
+            if box is not None:
+                set_text(box, entry[2])
     lst = D.prs.slides._sldIdLst
     pairs = [(D.prs.slides.get(int(el.get("id"))), el) for el in lst]
     el_of = {id(sl.part): el for sl, el in pairs}
