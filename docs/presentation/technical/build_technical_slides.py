@@ -1111,7 +1111,7 @@ def hpc_section(D, H: Path) -> list[str]:
     D.move(d, position(D, "Training on 647 million rows"))
 
     # 06 verification: terciles and a case study
-    e = D.new("Below, near or above normal: MBC adds categorical skill", "06 · TERCILES")
+    e = D.new("Below, near or above normal: the correction adds categorical skill", "06 · TERCILES")
     D.picture(e, H / "tercile_hit_rate_maps.png", 1.4, 1.3, h=3.85)
     rows = [["Heidke skill (0 = chance)", "All", "DJF", "MAM", "JJA", "SON"]]
     for key, name in (("raw", "Raw ECMWF"), ("mbc", "MBC"), ("aiml", "MBC + AI/ML")):
@@ -1127,17 +1127,18 @@ def hpc_section(D, H: Path) -> list[str]:
         1.65,
         "Reading it",
         [
-            f"MBC lifts Heidke skill from {terc[('raw', 'all')]:.2f} to {terc[('mbc', 'all')]:.2f}; AI/ML equals "
-            "MBC by category, its gain is in the amounts. JJA is hardest.",
+            f"Most of the gain is MBC's; JJA, the hardest season, gains most ({terc[('raw', 'JJA')]:.2f} "
+            f"to {terc[('aiml', 'JJA')]:.2f}).",
+            "White: dry cells where 'below normal' means 0 mm, left out.",
         ],
         kind="amber",
     )
     D.notes(
         e,
         "[1:00] Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 "
-        "forecasts and observations categorised; Heidke skill corrects for chance. Caveat: in this run, dry "
-        "cells whose lower tercile is 0 mm count dry weeks as near-normal hits, so the far north looks "
-        "high; a rerun that leaves those cells out is pending. deck_extras.py terciles, HPC 6 Dec 2026.",
+        "forecasts and observations categorised; Heidke skill corrects for chance. Cells whose lower tercile is 0 mm are left out (about 45% of "
+        "the cell-weeks, mostly the dry north and northern Kenya): there a dry week would count as a free "
+        "near-normal hit. deck_extras.py terciles, HPC 7 Dec 2026.",
     )
     D.move(e, position(D, "How sure are we?"))
 
@@ -1162,7 +1163,7 @@ def hpc_section(D, H: Path) -> list[str]:
         f2,
         "[1:00] Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start "
         "over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. "
-        "deck_extras.py terciles, HPC 6 Dec 2026.",
+        "deck_extras.py terciles, HPC 7 Dec 2026.",
     )
     D.move(f2, position(D, "Below, near or above normal"))
 
@@ -1283,7 +1284,59 @@ def hpc_section(D, H: Path) -> list[str]:
         "selection_criteria.csv and the scree plots of pca_figures.py (ICPAC_WEEK2_DRIVERS_245_V1/"
         "figures/pca), copied by deck_extras.py inputs.",
     )
-    log.append("HPC section: 10 slides (8 in the talk, 2 in the appendix)")
+    # conclusions, against the internship brief, before the acknowledgements
+    c = D.new("Conclusions: what the internship showed", "CONCLUSIONS")
+    D.callout(
+        c,
+        0.6,
+        1.35,
+        7.4,
+        3.45,
+        "Against the internship brief",
+        [
+            "Data: a reproducible Week-2 dataset at 0.05° (ECMWF reforecasts 2005-2024, CHIRPS; "
+            "647 million rows) on the ICPAC HPC.",
+            "Models: machine learning works best on top of the dynamical model. Trees alone do not beat "
+            "MBC; CatBoost on MBC's remaining error does, in 31 of 36 months.",
+            "Drivers: upper-air patterns, ensemble spread and the MBC value drive today's model; ocean, MJO "
+            "and soil-moisture inputs add skill (119 inputs beat MBC in every year).",
+            f"Skill: RMSE 17.27 to 15.16 mm/week; tercile Heidke skill {terc[('raw', 'all')]:.2f} to "
+            f"{terc[('aiml', 'all')]:.2f}; fewer false alarms at 50 mm.",
+            "Service: weekly forecasts, a reviewed bulletin and a 12-language Copilot, verified live.",
+        ],
+    )
+    D.callout(
+        c,
+        0.6,
+        5.0,
+        7.4,
+        1.55,
+        "Still to solve",
+        [
+            "Heavy rain: 8% of weeks above 100 mm detected. Probabilities need calibrating.",
+            "The AI/ML gain over MBC is real in testing but too small to show in 17 live weeks.",
+        ],
+        kind="amber",
+    )
+    D.big(c, 8.5, 1.4, "12%", "lower error than raw ECMWF, 2022-2024 (551 forecasts never used in training)",
+          "#0B5D33")  # fmt: skip
+    D.big(c, 8.5, 3.2, "9%", "lower error than raw ECMWF in 17 live weeks, Aug-Nov 2026 (95% CI 6-13%)",
+          "#1BAF7A")  # fmt: skip
+    D.big(c, 8.5, 5.0, "16 of 16", "years in which the 119-input model beats MBC: the next gain is the drivers",
+          "#E0802F")  # fmt: skip
+    D.notes(
+        c,
+        "[1:30] Answer the brief point by point. AI and ML do improve ECMWF's Week-2 rainfall over Eastern "
+        "Africa: 12% lower RMSE in the 2022-2024 test and about 9% live. Most of it comes from correcting "
+        "the dynamical model's bias (MBC, 11 points); CatBoost adds a smaller but consistent step (-0.21 "
+        "mm/week, 95% CI -0.33 to -0.09). The method is the lesson: complement the dynamical model, do not "
+        "replace it. Be plain about the limits: heavy rain and probabilities. The next gains are the new "
+        "climate drivers (machine-learning run on 119 inputs now on the HPC), probabilistic models and AI "
+        "weather models as inputs. Recommendation: keep MBC + AI/ML operational with MBC as fallback and "
+        "verify live for a full year.",
+    )
+    D.move(c, position(D, "Acknowledgements") - 1)
+    log.append("HPC section: 11 slides (9 in the talk, 2 in the appendix)")
     return log
 
 

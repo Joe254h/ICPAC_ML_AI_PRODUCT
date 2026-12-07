@@ -197,17 +197,17 @@
  },
  {
   "slide": 29,
-  "title": "Below, near or above normal: MBC adds categorical skill",
+  "title": "Below, near or above normal: the correction adds categorical skill",
   "section": "06 · TERCILES",
   "time": "1:00",
-  "notes": "Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 forecasts and observations categorised; Heidke skill corrects for chance. Caveat: in this run, dry cells whose lower tercile is 0 mm count dry weeks as near-normal hits, so the far north looks high; a rerun that leaves those cells out is pending. deck_extras.py terciles, HPC 6 Dec 2026."
+  "notes": "Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 forecasts and observations categorised; Heidke skill corrects for chance. Cells whose lower tercile is 0 mm are left out (about 45% of the cell-weeks, mostly the dry north and northern Kenya): there a dry week would count as a free near-normal hit. deck_extras.py terciles, HPC 7 Dec 2026."
  },
  {
   "slide": 30,
   "title": "Case study: 8–14 April 2024, during the long-rains floods",
   "section": "06 · CASE STUDY",
   "time": "1:00",
-  "notes": "Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. deck_extras.py terciles, HPC 6 Dec 2026."
+  "notes": "Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. deck_extras.py terciles, HPC 7 Dec 2026."
  },
  {
   "slide": 31,
@@ -295,55 +295,62 @@
  },
  {
   "slide": 43,
+  "title": "Conclusions: what the internship showed",
+  "section": "CONCLUSIONS",
+  "time": "1:30",
+  "notes": "Answer the brief point by point. AI and ML do improve ECMWF's Week-2 rainfall over Eastern Africa: 12% lower RMSE in the 2022-2024 test and about 9% live. Most of it comes from correcting the dynamical model's bias (MBC, 11 points); CatBoost adds a smaller but consistent step (-0.21 mm/week, 95% CI -0.33 to -0.09). The method is the lesson: complement the dynamical model, do not replace it. Be plain about the limits: heavy rain and probabilities. The next gains are the new climate drivers (machine-learning run on 119 inputs now on the HPC), probabilistic models and AI weather models as inputs. Recommendation: keep MBC + AI/ML operational with MBC as fallback and verify live for a full year."
+ },
+ {
+  "slide": 44,
   "title": "Acknowledgements",
   "section": "",
   "time": "0:40",
   "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
  },
  {
-  "slide": 44,
+  "slide": 45,
   "title": "“All models are wrong, but some are useful.”",
   "section": "",
   "time": "0:15",
   "notes": "Thank the audience. The appendix follows for questions."
  },
  {
-  "slide": 45,
+  "slide": 46,
   "title": "Error by country, 2022–2024 (RMSE, mm/week)",
   "section": "APPENDIX",
   "time": "",
   "notes": "COUNTRY_METRICS_NAMED.csv of the refit retrospective. Lowest value per row in green."
  },
  {
-  "slide": 46,
+  "slide": 47,
   "title": "Four ways to issue the final rainfall",
   "section": "APPENDIX",
   "time": "",
   "notes": "T01_independent_regional_metrics.csv (pre-refit) and GLOBAL_METRICS.csv (refit)."
  },
  {
-  "slide": 47,
+  "slide": 48,
   "title": "Live forecasts, Aug–Nov 2026: 17 verified weeks",
   "section": "APPENDIX",
   "time": "",
   "notes": "Verification summary of 6 Nov 2026."
  },
  {
-  "slide": 48,
+  "slide": 49,
   "title": "Selected literature and sources",
   "section": "APPENDIX",
   "time": "",
   "notes": "References from the project synthesis and primary sources."
  },
  {
-  "slide": 49,
+  "slide": 50,
   "title": "How the leading inputs change the correction (SHAP dependence)",
   "section": "APPENDIX",
   "time": "",
   "notes": "SHAP dependence of the six leading inputs, 300,000 sampled training rows (extract_hybrid_technical.py, HPC 6 Dec 2026)."
  },
  {
-  "slide": 50,
+  "slide": 51,
   "title": "Driver groups: how many components each keeps",
   "section": "APPENDIX",
   "time": "",
