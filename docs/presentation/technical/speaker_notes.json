@@ -197,202 +197,195 @@
  },
  {
   "slide": 29,
-  "title": "Acknowledgements",
-  "section": "",
-  "time": "0:15",
-  "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
- },
- {
-  "slide": 30,
   "title": "“All models are wrong, but some are useful.”",
   "section": "",
   "time": "0:10",
   "notes": "Thank the audience. The appendix follows for questions."
  },
  {
-  "slide": 31,
+  "slide": 30,
   "title": "Feature preparation: 30 atmospheric summaries to 17 frozen PCs",
   "section": "APPENDIX · 02 · FEATURES",
   "time": "",
   "notes": "The fifteen diagnostics are derived quantities, not fifteen raw variables. PCA fitted on 2005-2019 (pre-refit) and 2005-2021 (refit)."
  },
  {
-  "slide": 32,
+  "slide": 31,
   "title": "Where MBC corrects ECMWF, month by month",
   "section": "APPENDIX · 03 · WHAT MBC DOES",
   "time": "",
   "notes": "04_mbc_factor_maps.png from extract_hybrid_technical.py (HPC, 6 Dec 2026): the 2005-2021 monthly factors used for inference, MBC_monthly_prior500_cap3. Log colour scale."
  },
  {
-  "slide": 33,
+  "slide": 32,
   "title": "Baselines and the July benchmark",
   "section": "APPENDIX · 03 · FIRST BENCHMARKS",
   "time": "",
   "notes": "Development comparison 2020-2021 (sequential). July proof of concept: held-out July 2021-2023, 48 starts; separate from the full-year tests."
  },
  {
-  "slide": 34,
+  "slide": 33,
   "title": "The experiments that led to CatBoost, in order",
   "section": "APPENDIX · 04 · EXPERIMENTS",
   "time": "",
   "notes": "E1: docs/hpc_integration_report.md (MBC_EXPERIMENT_20261005; 378 trees depth 7; validation RMSE 14.05, MAE 6.97, bias -0.29, r 0.93; E1 MBC R = clip(O/max(F,0.1), 0.05, 20)). E2: foundational_validation_independent_comparison.csv. E3: T01_independent_regional_metrics.csv. E4: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
  },
  {
-  "slide": 35,
+  "slide": 34,
   "title": "Later comparison favoured the 24-input CatBoost",
   "section": "APPENDIX · 04 · SELECTION",
   "time": "",
   "notes": "foundational_validation_independent_comparison.csv and T01_independent_regional_metrics.csv. Policy choices also consulted the test years, so the 2022-2024 reuse is retrospective."
  },
  {
-  "slide": 36,
+  "slide": 35,
   "title": "Training on 647 million rows: 300 trees in 15.6 hours",
   "section": "APPENDIX · 04 · TRAINING",
   "time": "",
   "notes": "learn_error.tsv of the final refit (FINAL_REFIT_CATBOOST_2005_2021_V1/logs); fit time from time_left.tsv: 15.58 h, 187 s per tree. Rows: FULL_REFIT_FEATURE_STORE_MANIFEST.json."
  },
  {
-  "slide": 37,
+  "slide": 36,
   "title": "What the model learned: SHAP values",
   "section": "APPENDIX · 04 · EXPLAINING THE MODEL",
   "time": "",
   "notes": "Mean |SHAP| of the refit CatBoost on 300,000 sampled training rows (25,000 per month); expected value -0.024 mm/week; correction sd 2.28 vs residual sd 13.85, correlation 0.28. From extract_hybrid_technical.py (HPC, 6 Dec 2026). SHAP: Lundberg and Lee (2017)."
  },
  {
-  "slide": 38,
+  "slide": 37,
   "title": "Honest evidence: separate lineages, cohorts and claims",
   "section": "APPENDIX · 05 · SCIENTIFIC AUDIT",
   "time": "",
   "notes": "A held-out period stops being a fresh test once its scores influenced a choice. Website availability, a readable model and independent scientific validation are different checks."
  },
  {
-  "slide": 39,
+  "slide": 38,
   "title": "Where the error falls: RMSE maps, 2022–2024",
   "section": "APPENDIX · 06 · VERIFICATION MAPS",
   "time": "",
   "notes": "Maps: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/02_RMSE_RAW_MBC_REFIT_POLICIES.png and 05_ADDED_VALUE_OVER_RAW.png (panels cropped). mm/week, 551 cases, 0.05 degree."
  },
  {
-  "slide": 40,
+  "slide": 39,
   "title": "Where the corrected forecast is wet or dry, and when it helps",
   "section": "APPENDIX · 06 · BIAS, CORRELATION, SEASONS",
   "time": "",
   "notes": "551-case stored retrospective. Bias = forecast minus observed. SEASONAL_METRICS.csv; seasons are initialisation seasons. COUNTRY_METRICS_NAMED.csv."
  },
  {
-  "slide": 41,
+  "slide": 40,
   "title": "Corrected forecasts recover the observed rainfall pattern",
   "section": "APPENDIX · 06 · MEAN RAINFALL, 2022–2024",
   "time": "",
   "notes": "Mean Week-2 rainfall over the 551 forecasts of 2022-2024, mm/week, same colour scale. Source: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/01_MEAN_RAINFALL_CHIRPS_RAW_MBC_REFIT.png."
  },
  {
-  "slide": 42,
+  "slide": 41,
   "title": "MBC + AI/ML beats raw ECMWF in 89% of weeks",
   "section": "APPENDIX · 06 · WEEK BY WEEK",
   "time": "",
   "notes": "Each dot is one forecast (domain RMSE, cos-latitude weighted); lines are 15-forecast means. Computed here from tables/per_case_metrics.csv of the refit retrospective (551 forecasts)."
  },
  {
-  "slide": 43,
+  "slide": 42,
   "title": "Month by month: AI/ML improves on MBC in 31 of 36 months",
   "section": "APPENDIX · 06 · WHEN IT HELPS",
   "time": "",
   "notes": "Top: percentage of raw ECMWF's RMSE removed by MBC + AI/ML, per calendar month of each year (red = better, as on the maps). Bottom: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Computed here from the year_month rows of tables/all_continuous_metrics.csv."
  },
  {
-  "slide": 44,
+  "slide": 43,
   "title": "Rain events: fewer false alarms, but heavy rain is still missed",
   "section": "APPENDIX · 06 · EVENTS",
   "time": "",
   "notes": "Performance diagram (Roebber 2009): probability of detection against success ratio; grey curves are critical success index, dashed lines frequency bias. Sources: tables/event_contingency_scores.csv and deterministic_discrimination_roc.csv of the refit retrospective."
  },
  {
-  "slide": 45,
+  "slide": 44,
   "title": "How sure are we? The gains hold when the months are resampled",
   "section": "APPENDIX · 06 · UNCERTAINTY",
   "time": "",
   "notes": "Dots are the RMSE differences over all 551 forecasts, bars 95% intervals. The first three rows are computed here from tables/per_case_metrics.csv (block = calendar month, 4,000 resamples, seed 20261206); the refit row is tables/PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
  },
  {
-  "slide": 46,
+  "slide": 45,
   "title": "The AI/ML ecosystem behind the forecast service",
   "section": "APPENDIX · 08 · FROM RESEARCH TO OPERATIONS",
   "time": "",
   "notes": "AI is the broad field; ML learns from data; deep learning uses multilayer networks. A useful AI system connects data, models, evidence, interfaces and operations."
  },
  {
-  "slide": 47,
+  "slide": 46,
   "title": "The Forecaster Copilot: an agent that answers from the forecast",
   "section": "APPENDIX · 08 · THE COPILOT",
   "time": "",
   "notes": "chatbot/agent.py: 18 tools (get_forecast, get_country_forecast, compare_countries, get_verification, get_seasonal_skill, get_weekly_bulletin, revise_bulletin, translate_bulletin, get_rainfall_monitoring, get_data_sources, get_model_info, show_map, list_forecast_weeks, compare_uploaded_forecast, search_references, search_web, search_wikipedia, read_web_page). General questions are answered from the model's knowledge; only ICPAC figures must come from tools."
  },
  {
-  "slide": 48,
+  "slide": 47,
   "title": "How the Copilot works: Claude reasons, the tools give the numbers",
   "section": "APPENDIX · 08 · THE COPILOT, INSIDE",
   "time": "",
   "notes": "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. A question comes in; for rainfall questions the service reads this week's forecast first so Claude can answer in one step. Claude then decides which of the tools it needs (forecast, country, verification, seasonal skill, bulletin, monitoring, maps, references and web search) and calls them, up to six rounds. The tools are the service's own code and data: Claude never computes the forecast. Before the answer is shown, the code checks that every rainfall amount and percentage in it appears in what the tools returned; if not, Claude is told which figures and gets one chance to rewrite; a second failure blocks the answer and the Copilot falls back to fixed sentences. The division of labour is the point: Claude brings understanding, reasoning and language; the service keeps the numbers and the decisions. chatbot/agent.py."
  },
  {
-  "slide": 49,
+  "slide": 48,
   "title": "What Claude brings to the forecast service",
   "section": "APPENDIX · 08 · THE COPILOT, VALUE",
   "time": "",
   "notes": "What it adds. For forecasters, time: Claude turns the computed bulletin into readable climate language, section by section; a section is kept only if it has the same paragraphs, every number is a forecast figure, it is no longer than before and it passes the tone check; otherwise the computed draft stands (chatbot/bulletin_writer.py, chatbot/tone.py). For users, reach: the forecast explained in twelve languages. For ICPAC, trust: the language model never supplies a number, and nothing is released without a forecaster. The provider is a setting, so ICPAC can change model or self-host without changing the service."
  },
  {
-  "slide": 50,
+  "slide": 49,
   "title": "Bulletins: evidence first, readable language second",
   "section": "APPENDIX · 08 · THE WEEKLY BULLETIN",
   "time": "",
   "notes": "Format v4 of the bulletin: How Last Week's Forecast Did carries the forecast map and every observation's map with their scores. The preview uses test data."
  },
  {
-  "slide": 51,
+  "slide": 50,
   "title": "Models worth trying next, and why they can beat the four trees",
   "section": "APPENDIX · 09 · NEXT MODELS",
   "time": "",
   "notes": "From docs/model_roadmap.md. Order of value for a small team: probabilities first (no new data needed), then whole-map models, then AI-model inputs. All are judged against the current MBC + AI/ML on CRPS, Brier scores at 50 and 200 mm/week and reliability."
  },
  {
-  "slide": 52,
+  "slide": 51,
   "title": "Training and knowledge exchange at ICPAC",
   "section": "APPENDIX · 10 · CAPACITY",
   "time": "",
   "notes": "Pre-GHACOF 74, the cGAN workshop in Naivasha and FCPTW-9."
  },
  {
-  "slide": 53,
+  "slide": 52,
   "title": "Four ways to issue the final rainfall",
   "section": "APPENDIX",
   "time": "",
   "notes": "T01_independent_regional_metrics.csv (pre-refit) and GLOBAL_METRICS.csv (refit)."
  },
  {
-  "slide": 54,
+  "slide": 53,
   "title": "Live forecasts, Aug–Nov 2026: 17 verified weeks",
   "section": "APPENDIX",
   "time": "",
   "notes": "Verification summary of 6 Nov 2026."
  },
  {
-  "slide": 55,
+  "slide": 54,
   "title": "Selected literature and sources",
   "section": "APPENDIX",
   "time": "",
   "notes": "References from the project synthesis and primary sources."
  },
  {
-  "slide": 56,
+  "slide": 55,
   "title": "How the leading inputs change the correction (SHAP dependence)",
   "section": "APPENDIX",
   "time": "",
   "notes": "SHAP dependence of the six leading inputs, 300,000 sampled training rows (extract_hybrid_technical.py, HPC 6 Dec 2026)."
  },
  {
-  "slide": 57,
+  "slide": 56,
   "title": "Driver groups: how many components each keeps",
   "section": "APPENDIX",
   "time": "",

@@ -831,6 +831,7 @@ def build(deck_in: Path, deck_out: Path, hpc: Path | None) -> list[str]:
             for p in list(sh.text_frame.paragraphs):
                 if "Meeting assistant" in p.text:
                     p._p.getparent().remove(p._p)
+    D.delete(_find_slide(D, "Acknowledgements"))  # left out of the talk at the presenter's request
     log.append(f"slides now {len(D.prs.slides)}")
     times = arrange_talk(D)
     log.append(f"talk: {len(times)} slides, the rest in the appendix")
@@ -1014,7 +1015,6 @@ TALK = [
     ("The Copilot: Claude reasons", "1:00"),
     ("Downscaling and fine-tuning", "0:45"),
     ("Conclusions", "1:30"),
-    ("Acknowledgements", "0:15"),
     ("\u201cAll models are wrong", "0:10"),
 ]
 
