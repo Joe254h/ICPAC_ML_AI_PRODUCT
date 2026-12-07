@@ -986,25 +986,30 @@ def position(D, prefix: str) -> int:
 #: The talk, in order: a title prefix (or a phrase in the slide's text) and its time. Every
 #: other slide goes to the appendix, for questions.
 TALK = [
-    ("ICPAC INTERNSHIP RESEARCH", "0:20"),
-    ("Internship objectives", "1:00"),
-    ("Data, the Week-2 target", "1:00"),
-    ("MBC lowers ECMWF rainfall most", "1:00"),
-    ("The machine-learning workflow", "1:10"),
-    ("Full-year model comparison", "1:00"),
-    ("Training and explanation", "1:15"),
-    ("Leave-one-year-out (LOYO)", "1:10"),
-    ("12% lower error", "1:15"),
-    ("Skill maps", "1:00"),
-    ("When the correction helps", "1:00"),
-    ("Rain events and uncertainty", "1:15"),
-    ("Below, near or above normal", "1:00"),
-    ("First results with the 119 inputs", "1:10"),
-    ("The weekly MBC + AI/ML service", "0:50"),
-    ("The Copilot: Claude reasons", "1:15"),
-    ("Conclusions", "1:30"),
-    ("Acknowledgements", "0:20"),
-    ("“All models are wrong", "0:10"),
+    ("ICPAC INTERNSHIP RESEARCH", "0:15"),
+    ("Internship objectives", "0:50"),
+    ("Data, the Week-2 target", "0:50"),
+    ("17 components keep 95.4%", "0:45"),
+    ("MBC lowers ECMWF rainfall most", "0:50"),
+    ("The machine-learning workflow", "0:55"),
+    ("Full-year model comparison", "0:50"),
+    ("Training and explanation", "1:00"),
+    ("Leave-one-year-out (LOYO)", "0:55"),
+    ("12% lower error", "1:00"),
+    ("Skill maps", "0:50"),
+    ("When the correction helps", "0:50"),
+    ("Rain events and uncertainty", "1:00"),
+    ("Below, near or above normal", "0:45"),
+    ("Case study: 8", "0:50"),
+    ("The 119 candidate inputs", "0:45"),
+    ("First results with the 119 inputs", "0:50"),
+    ("Probabilities from the ensemble", "0:50"),
+    ("The weekly MBC + AI/ML service", "0:40"),
+    ("The Copilot: Claude reasons", "1:00"),
+    ("Downscaling and fine-tuning", "0:45"),
+    ("Conclusions", "1:15"),
+    ("Acknowledgements", "0:15"),
+    ("\u201cAll models are wrong", "0:10"),
 ]
 
 
@@ -1364,17 +1369,19 @@ def hpc_section(D, H: Path) -> list[str]:
 
     # 02 features: the operational PCA scree
     a = D.new("17 components keep 95.4% of the upper-air variance", "02 · FEATURES")
-    D.picture(a, H / "operational_pca_scree.png", 0.6, 1.35, w=12.1)
+    D.picture(a, H / "operational_pca_scree.png", 1.43, 1.25, w=10.5)
     D.callout(
         a,
         0.6,
-        6.0,
+        5.35,
         12.15,
-        1.0,
-        "Why compress",
+        1.55,
+        "The 24 inputs, and why compress",
         [
-            "The 30 summaries are strongly correlated; 17 uncorrelated components keep 95.4% of their variance. "
-            "Fitted on 2005-2021 only and frozen: live forecasts apply the same transform."
+            "Rainfall (ECMWF mean, spread, MBC value), place (latitude, longitude), season (2) and 17 upper-air "
+            "components from 30 summaries (15 diagnostics, mean and spread).",
+            "The summaries are strongly correlated; 17 components keep 95.4% of their variance, fitted on "
+            "2005-2021 and frozen for live forecasts.",
         ],
     )
     D.notes(

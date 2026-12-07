@@ -3,351 +3,351 @@
   "slide": 1,
   "title": "ICPAC INTERNSHIP RESEARCH · DECEMBER 2026",
   "section": "",
-  "time": "0:20",
+  "time": "0:15",
   "notes": ""
  },
  {
   "slide": 2,
   "title": "Internship objectives, research journey and the answer",
   "section": "00 · OVERVIEW",
-  "time": "1:00",
+  "time": "0:50",
   "notes": "12.2% = 1 - 15.156/17.269 (GLOBAL_METRICS.csv of the refit retrospective). 245 drivers / 175 ready: HPC readiness check of 23 Nov 2026."
  },
  {
   "slide": 3,
   "title": "Data, the Week-2 target and how it was prepared",
   "section": "02 · DATA AND PREPROCESSING",
-  "time": "1:00",
+  "time": "0:50",
   "notes": "Counts: FINAL_REFIT_MODEL_MANIFEST.json (647,228,800 rows; 3,148 cases); test rows 113,285,600. 0.05 degrees is the verification grid: interpolation does not create native 5 km skill."
  },
  {
   "slide": 4,
-  "title": "MBC lowers ECMWF rainfall most from June to October",
-  "section": "03 · WHAT MBC DOES",
-  "time": "1:00",
-  "notes": "The monthly factor R multiplies the ECMWF ensemble mean in each cell. Below 1 means ECMWF is too wet there. Median, 10th and 90th percentile across all 205,999 cells, from extract_hybrid_technical.py on the HPC (6 Dec 2026, MBC_monthly_prior500_cap3, 2005-2021 factors used for inference). March is the exception: ECMWF is too dry at the start of the long rains."
+  "title": "17 components keep 95.4% of the upper-air variance",
+  "section": "02 · FEATURES",
+  "time": "0:45",
+  "notes": "Scree of ATMOS30_PCA_REFIT_2005_2021.npz (the refit's PCA): explained variance per component and cumulative; 17 kept. From deck_extras.py inputs on the HPC, 6 Dec 2026."
  },
  {
   "slide": 5,
-  "title": "The machine-learning workflow, as a flowchart",
-  "section": "04 · ML WORKFLOW",
-  "time": "1:10",
-  "notes": "Walk the arrows: data, preprocessing, MBC with leave-one-year-out and PCA, the residual target, the four tree models, the choice on 2020-2021, the single 2022-2024 test, the refit and weekly operation."
+  "title": "MBC lowers ECMWF rainfall most from June to October",
+  "section": "03 · WHAT MBC DOES",
+  "time": "0:50",
+  "notes": "The monthly factor R multiplies the ECMWF ensemble mean in each cell. Below 1 means ECMWF is too wet there. Median, 10th and 90th percentile across all 205,999 cells, from extract_hybrid_technical.py on the HPC (6 Dec 2026, MBC_monthly_prior500_cap3, 2005-2021 factors used for inference). March is the exception: ECMWF is too dry at the start of the long rains."
  },
  {
   "slide": 6,
-  "title": "Full-year model comparison and the 16 configurations",
-  "section": "04 · BEFORE LOYO",
-  "time": "1:00",
-  "notes": "Historical 537-case cohort; a later target/calibration audit remains open, so these are not ranked with the 551-case refit retrospective. CatBoost led RMSE; random forest had slightly lower MAE. More atmospheric inputs (Atmos37) improved bias but not aggregate RMSE."
+  "title": "The machine-learning workflow, as a flowchart",
+  "section": "04 · ML WORKFLOW",
+  "time": "0:55",
+  "notes": "Walk the arrows: data, preprocessing, MBC with leave-one-year-out and PCA, the residual target, the four tree models, the choice on 2020-2021, the single 2022-2024 test, the refit and weekly operation."
  },
  {
   "slide": 7,
-  "title": "Training and explanation: what CatBoost learned",
-  "section": "04 · TRAINING AND SHAP",
-  "time": "1:15",
-  "notes": "Left: the training curve of the operational CatBoost, 300 trees fitted on every 0.05 degree cell of 3,148 forecasts. Error still falls at 300 trees, but whether more trees help is decided on held-out years, not on training error. Right: SHAP splits each correction into the share of every input, in mm/week. Upper-air pattern 1, the ensemble spread and the MBC value lead; the correction is small (sd 2.3) next to the error (sd 13.8), so CatBoost nudges MBC rather than rewriting it. SHAP explains the model, not the atmosphere. HPC export, 6 Dec 2026."
+  "title": "Full-year model comparison and the 16 configurations",
+  "section": "04 · BEFORE LOYO",
+  "time": "0:50",
+  "notes": "Historical 537-case cohort; a later target/calibration audit remains open, so these are not ranked with the 551-case refit retrospective. CatBoost led RMSE; random forest had slightly lower MAE. More atmospheric inputs (Atmos37) improved bias but not aggregate RMSE."
  },
  {
   "slide": 8,
-  "title": "Leave-one-year-out (LOYO) and the final refit",
-  "section": "05 · HONEST TESTING",
-  "time": "1:10",
-  "notes": "LOYO: provenance/canonical_prepare_fullgrid_ml.py ('2005-2019 train: LOYO MBC by year') and refit_pipeline.py (target 'CHIRPS minus LOYO MBC'). LOYO prevents leakage in the residual target; it is not a cross-validation of CatBoost's settings. Refit CI: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
+  "title": "Training and explanation: what CatBoost learned",
+  "section": "04 · TRAINING AND SHAP",
+  "time": "1:00",
+  "notes": "Left: the training curve of the operational CatBoost, 300 trees fitted on every 0.05 degree cell of 3,148 forecasts. Error still falls at 300 trees, but whether more trees help is decided on held-out years, not on training error. Right: SHAP splits each correction into the share of every input, in mm/week. Upper-air pattern 1, the ensemble spread and the MBC value lead; the correction is small (sd 2.3) next to the error (sd 13.8), so CatBoost nudges MBC rather than rewriting it. SHAP explains the model, not the atmosphere. HPC export, 6 Dec 2026."
  },
  {
   "slide": 9,
-  "title": "12% lower error than raw ECMWF, most of it from MBC",
-  "section": "06 · RESULTS, 2022–2024",
-  "time": "1:15",
-  "notes": "GLOBAL_METRICS.csv of the refit retrospective. The y-axis starts at 14 mm/week: say so. ROC AUC at 25 mm/week: figures/07_ROC_25mm.png (raw 0.937, MBC 0.949, CatBoost + MBC 0.951)."
+  "title": "Leave-one-year-out (LOYO) and the final refit",
+  "section": "05 · HONEST TESTING",
+  "time": "0:55",
+  "notes": "LOYO: provenance/canonical_prepare_fullgrid_ml.py ('2005-2019 train: LOYO MBC by year') and refit_pipeline.py (target 'CHIRPS minus LOYO MBC'). LOYO prevents leakage in the residual target; it is not a cross-validation of CatBoost's settings. Refit CI: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
  },
  {
   "slide": 10,
-  "title": "Skill maps: where the correction removes the most error",
-  "section": "06 · SKILL MAPS",
+  "title": "12% lower error than raw ECMWF, most of it from MBC",
+  "section": "06 · RESULTS, 2022–2024",
   "time": "1:00",
-  "notes": "Skill = 1 - RMSE(model)/RMSE(raw) per 0.05° cell, 2022-2024, colour scale capped at ±30%. Right: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Sources: maps/07_SPATIAL_SKILL_RELATIVE_RAW_PERCENT.png and maps/06_ADDED_VALUE_BEYOND_REFIT_MBC.png of the refit retrospective."
+  "notes": "GLOBAL_METRICS.csv of the refit retrospective. The y-axis starts at 14 mm/week: say so. ROC AUC at 25 mm/week: figures/07_ROC_25mm.png (raw 0.937, MBC 0.949, CatBoost + MBC 0.951)."
  },
  {
   "slide": 11,
-  "title": "When the correction helps: week by week and month by month",
-  "section": "06 · WHEN IT HELPS",
-  "time": "1:00",
-  "notes": "Left: share of raw ECMWF's error removed, forecast by forecast (dots) and as a 15-forecast mean (lines); June to September shaded. Right, top: % of raw RMSE removed by MBC + AI/ML for each month of 2022-2024; bottom: the further cut by AI/ML over MBC, red where AI/ML helps. The gain is seasonal and repeats each year; AI/ML adds most in the rainy season of the north."
+  "title": "Skill maps: where the correction removes the most error",
+  "section": "06 · SKILL MAPS",
+  "time": "0:50",
+  "notes": "Skill = 1 - RMSE(model)/RMSE(raw) per 0.05° cell, 2022-2024, colour scale capped at ±30%. Right: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Sources: maps/07_SPATIAL_SKILL_RELATIVE_RAW_PERCENT.png and maps/06_ADDED_VALUE_BEYOND_REFIT_MBC.png of the refit retrospective."
  },
  {
   "slide": 12,
-  "title": "Rain events and uncertainty: fewer false alarms, gains that hold",
-  "section": "06 · EVENTS AND UNCERTAINTY",
-  "time": "1:15",
-  "notes": "Left: top right is perfect; each line goes from light (1 mm) to heavy (100 mm) weeks. The correction cuts over-forecasting and false alarms at 50 mm, but heavy rain is still missed: that needs probabilities. Right: resampling whole calendar months keeps the weeks of a month together, so the intervals are honest; both gains hold, and the refit is no worse than the pre-refit model (-0.05, interval -0.11 to +0.02)."
+  "title": "When the correction helps: week by week and month by month",
+  "section": "06 · WHEN IT HELPS",
+  "time": "0:50",
+  "notes": "Left: share of raw ECMWF's error removed, forecast by forecast (dots) and as a 15-forecast mean (lines); June to September shaded. Right, top: % of raw RMSE removed by MBC + AI/ML for each month of 2022-2024; bottom: the further cut by AI/ML over MBC, red where AI/ML helps. The gain is seasonal and repeats each year; AI/ML adds most in the rainy season of the north."
  },
  {
   "slide": 13,
-  "title": "Below, near or above normal: the correction adds categorical skill",
-  "section": "06 · TERCILES",
+  "title": "Rain events and uncertainty: fewer false alarms, gains that hold",
+  "section": "06 · EVENTS AND UNCERTAINTY",
   "time": "1:00",
-  "notes": "Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 forecasts and observations categorised; Heidke skill corrects for chance. Cells whose lower tercile is 0 mm are left out (about 45% of the cell-weeks, mostly the dry north and northern Kenya): there a dry week would count as a free near-normal hit. deck_extras.py terciles, HPC 7 Dec 2026."
+  "notes": "Left: top right is perfect; each line goes from light (1 mm) to heavy (100 mm) weeks. The correction cuts over-forecasting and false alarms at 50 mm, but heavy rain is still missed: that needs probabilities. Right: resampling whole calendar months keeps the weeks of a month together, so the intervals are honest; both gains hold, and the refit is no worse than the pre-refit model (-0.05, interval -0.11 to +0.02)."
  },
  {
   "slide": 14,
-  "title": "First results with the 119 inputs: every linear model beats MBC",
-  "section": "07 · 119-INPUT STUDY",
-  "time": "1:10",
-  "notes": "Group 2a linear models refitted leave-one-year-out (17 folds) on the 1-in-64 cell sample, RMSE 2006-2021 against MBC 13.966 mm/week (group2a_linear.py, HPC job 4199, LINEAR_METRICS.csv). Lasso keeps the operational inputs plus G1 components 4 and 8 in every fold. Sample metrics: not comparable with the 2022-2024 full-grid numbers."
+  "title": "Below, near or above normal: the correction adds categorical skill",
+  "section": "06 · TERCILES",
+  "time": "0:45",
+  "notes": "Terciles per 0.05° cell and start month from 2005-2021 CHIRPS (refit store); 2022-2024 forecasts and observations categorised; Heidke skill corrects for chance. Cells whose lower tercile is 0 mm are left out (about 45% of the cell-weeks, mostly the dry north and northern Kenya): there a dry week would count as a free near-normal hit. deck_extras.py terciles, HPC 7 Dec 2026."
  },
  {
   "slide": 15,
-  "title": "The weekly MBC + AI/ML service",
-  "section": "08 · FROM RESEARCH TO OPERATIONS",
+  "title": "Case study: 8–14 April 2024, during the long-rains floods",
+  "section": "06 · CASE STUDY",
   "time": "0:50",
-  "notes": "Live site: icpac-ml-ai-product-three.vercel.app. Screens from a local test run. The frontend computes nothing scientific: every number comes from the API. The service moved from Azure to Hugging Face (API) and Vercel (website) in November 2026."
+  "notes": "Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. deck_extras.py terciles, HPC 7 Dec 2026."
  },
  {
   "slide": 16,
-  "title": "The Copilot: Claude reasons, the tools give the numbers",
-  "section": "08 · THE COPILOT AND CLAUDE",
-  "time": "1:15",
-  "notes": "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. Claude decides which of the service's tools it needs and calls them; the tools are the service's own code and data, so Claude never computes the forecast. Before an answer is shown, the code checks that every rainfall amount and percentage appears in what the tools returned; one retry, then the Copilot falls back to fixed sentences. Claude brings understanding, reasoning and language; the service keeps the numbers and the decisions. Details and the full tool list are in the appendix."
+  "title": "The 119 candidate inputs, in nine groups",
+  "section": "07 · CLIMATE DRIVERS",
+  "time": "0:45",
+  "notes": "Column list of the full-mask driver table (features_full/FEATURE_TABLE_MANIFEST.json); counts from deck_extras.py inputs (HPC, 6 Dec 2026); group contents from group_pca.py. Each group is reduced by PCA fitted on 2005-2021; the number kept follows Kaiser, broken stick, North and variance criteria (appendix)."
  },
  {
   "slide": 17,
-  "title": "Conclusions: what the internship showed",
-  "section": "CONCLUSIONS",
-  "time": "1:30",
-  "notes": "Answer the brief point by point. AI and ML do improve ECMWF's Week-2 rainfall over Eastern Africa: 12% lower RMSE in the 2022-2024 test and about 9% live. Most of it comes from correcting the dynamical model's bias (MBC, 11 points); CatBoost adds a smaller but consistent step (-0.21 mm/week, 95% CI -0.33 to -0.09). The method is the lesson: complement the dynamical model, do not replace it. Be plain about the limits: heavy rain and probabilities. The next gains are the new climate drivers (machine-learning run on 119 inputs now on the HPC), probabilistic models and AI weather models as inputs. Recommendation: keep MBC + AI/ML operational with MBC as fallback and verify live for a full year."
+  "title": "First results with the 119 inputs: every linear model beats MBC",
+  "section": "07 · 119-INPUT STUDY",
+  "time": "0:50",
+  "notes": "Group 2a linear models refitted leave-one-year-out (17 folds) on the 1-in-64 cell sample, RMSE 2006-2021 against MBC 13.966 mm/week (group2a_linear.py, HPC job 4199, LINEAR_METRICS.csv). Lasso keeps the operational inputs plus G1 components 4 and 8 in every fold. Sample metrics: not comparable with the 2022-2024 full-grid numbers."
  },
  {
   "slide": 18,
-  "title": "Acknowledgements",
-  "section": "",
-  "time": "0:20",
-  "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
+  "title": "Probabilities from the ensemble, and the live forecasts",
+  "section": "06 · RELIABILITY AND LIVE WEEKS",
+  "time": "0:50",
+  "notes": "Reliability and ROC: refit retrospective figures, 2022-2024; ensemble probability AUC 0.921 for the raw 10-member ensemble. Live weeks: verification summary of 6 Nov 2026 and the service on 23-24 Nov."
  },
  {
   "slide": 19,
+  "title": "The weekly MBC + AI/ML service",
+  "section": "08 · FROM RESEARCH TO OPERATIONS",
+  "time": "0:40",
+  "notes": "Live site: icpac-ml-ai-product-three.vercel.app. Screens from a local test run. The frontend computes nothing scientific: every number comes from the API. The service moved from Azure to Hugging Face (API) and Vercel (website) in November 2026."
+ },
+ {
+  "slide": 20,
+  "title": "The Copilot: Claude reasons, the tools give the numbers",
+  "section": "08 · THE COPILOT AND CLAUDE",
+  "time": "1:00",
+  "notes": "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. Claude decides which of the service's tools it needs and calls them; the tools are the service's own code and data, so Claude never computes the forecast. Before an answer is shown, the code checks that every rainfall amount and percentage appears in what the tools returned; one retry, then the Copilot falls back to fixed sentences. Claude brings understanding, reasoning and language; the service keeps the numbers and the decisions. Details and the full tool list are in the appendix."
+ },
+ {
+  "slide": 21,
+  "title": "Downscaling and fine-tuning AI models for the ICPAC region",
+  "section": "09 · ROADMAP",
+  "time": "0:45",
+  "notes": "First realistic experiment: MBC against a residual U-Net with rainfall, circulation and terrain on a fixed fine grid. Success: held-out gains in spatial and event skill with calibrated uncertainty. Check licences: GenCast and Aurora weights are non-commercial. Progress through acceptance gates, not calendar promises."
+ },
+ {
+  "slide": 22,
+  "title": "Conclusions: what the internship showed",
+  "section": "CONCLUSIONS",
+  "time": "1:15",
+  "notes": "Answer the brief point by point. AI and ML do improve ECMWF's Week-2 rainfall over Eastern Africa: 12% lower RMSE in the 2022-2024 test and about 9% live. Most of it comes from correcting the dynamical model's bias (MBC, 11 points); CatBoost adds a smaller but consistent step (-0.21 mm/week, 95% CI -0.33 to -0.09). The method is the lesson: complement the dynamical model, do not replace it. Be plain about the limits: heavy rain and probabilities. The next gains are the new climate drivers (machine-learning run on 119 inputs now on the HPC), probabilistic models and AI weather models as inputs. Recommendation: keep MBC + AI/ML operational with MBC as fallback and verify live for a full year."
+ },
+ {
+  "slide": 23,
+  "title": "Acknowledgements",
+  "section": "",
+  "time": "0:15",
+  "notes": "Storage: HPC data audit of 23 Nov 2026 on /scratch/njoel/s2s_master_data. Nodes: sinfo (serial 2, parallel 10)."
+ },
+ {
+  "slide": 24,
   "title": "“All models are wrong, but some are useful.”",
   "section": "",
   "time": "0:10",
   "notes": "Thank the audience. The appendix follows for questions."
  },
  {
-  "slide": 20,
+  "slide": 25,
   "title": "Literature review: what I read and what I took from it",
   "section": "APPENDIX · 01 · LITERATURE REVIEW",
   "time": "",
   "notes": "Four lessons on the left shaped every experiment; the table lists what was used and what comes next. DOIs in the appendix."
  },
  {
-  "slide": 21,
+  "slide": 26,
   "title": "Feature preparation: 30 atmospheric summaries to 17 frozen PCs",
   "section": "APPENDIX · 02 · FEATURES",
   "time": "",
   "notes": "The fifteen diagnostics are derived quantities, not fifteen raw variables. PCA fitted on 2005-2019 (pre-refit) and 2005-2021 (refit)."
  },
  {
-  "slide": 22,
-  "title": "17 components keep 95.4% of the upper-air variance",
-  "section": "APPENDIX · 02 · FEATURES",
-  "time": "",
-  "notes": "Scree of ATMOS30_PCA_REFIT_2005_2021.npz (the refit's PCA): explained variance per component and cumulative; 17 kept. From deck_extras.py inputs on the HPC, 6 Dec 2026."
- },
- {
-  "slide": 23,
+  "slide": 27,
   "title": "Statistical calibration methods tried before machine learning",
   "section": "APPENDIX · 03 · STATISTICAL CALIBRATION",
   "time": "",
   "notes": "F forecast, O observation, bars are training means. Screening grid from canonical_fullgrid_stats_mbc.py; the full HPC ranking CSV was not available locally. MBC validation RMSE 14.374."
  },
  {
-  "slide": 24,
+  "slide": 28,
   "title": "Where MBC corrects ECMWF, month by month",
   "section": "APPENDIX · 03 · WHAT MBC DOES",
   "time": "",
   "notes": "04_mbc_factor_maps.png from extract_hybrid_technical.py (HPC, 6 Dec 2026): the 2005-2021 monthly factors used for inference, MBC_monthly_prior500_cap3. Log colour scale."
  },
  {
-  "slide": 25,
+  "slide": 29,
   "title": "Baselines and the July benchmark",
   "section": "APPENDIX · 03 · FIRST BENCHMARKS",
   "time": "",
   "notes": "Development comparison 2020-2021 (sequential). July proof of concept: held-out July 2021-2023, 48 starts; separate from the full-year tests."
  },
  {
-  "slide": 26,
+  "slide": 30,
   "title": "The experiments that led to CatBoost, in order",
   "section": "APPENDIX · 04 · EXPERIMENTS",
   "time": "",
   "notes": "E1: docs/hpc_integration_report.md (MBC_EXPERIMENT_20261005; 378 trees depth 7; validation RMSE 14.05, MAE 6.97, bias -0.29, r 0.93; E1 MBC R = clip(O/max(F,0.1), 0.05, 20)). E2: foundational_validation_independent_comparison.csv. E3: T01_independent_regional_metrics.csv. E4: PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
  },
  {
-  "slide": 27,
+  "slide": 31,
   "title": "Four tree-based models, explained as a forecaster would",
   "section": "APPENDIX · 04 · MACHINE LEARNING",
   "time": "",
   "notes": "CatBoost and LightGBM scores: PRE_REFIT_INDEPENDENT_2022_2024_20261025/tables/foundational_validation_independent_comparison.csv (14.280/15.204 and 14.383/15.238). Random forest and XGBoost scores are not in the frozen verification tables: quote them from the experiment notes if asked. CatBoost settings: FINAL_REFIT_MODEL_MANIFEST.json (300 iterations, depth 6, learning rate 0.05, l2_leaf_reg 8, RMSE loss)."
  },
  {
-  "slide": 28,
+  "slide": 32,
   "title": "Later comparison favoured the 24-input CatBoost",
   "section": "APPENDIX · 04 · SELECTION",
   "time": "",
   "notes": "foundational_validation_independent_comparison.csv and T01_independent_regional_metrics.csv. Policy choices also consulted the test years, so the 2022-2024 reuse is retrospective."
  },
  {
-  "slide": 29,
+  "slide": 33,
   "title": "Training on 647 million rows: 300 trees in 15.6 hours",
   "section": "APPENDIX · 04 · TRAINING",
   "time": "",
   "notes": "learn_error.tsv of the final refit (FINAL_REFIT_CATBOOST_2005_2021_V1/logs); fit time from time_left.tsv: 15.58 h, 187 s per tree. Rows: FULL_REFIT_FEATURE_STORE_MANIFEST.json."
  },
  {
-  "slide": 30,
+  "slide": 34,
   "title": "What the model learned: SHAP values",
   "section": "APPENDIX · 04 · EXPLAINING THE MODEL",
   "time": "",
   "notes": "Mean |SHAP| of the refit CatBoost on 300,000 sampled training rows (25,000 per month); expected value -0.024 mm/week; correction sd 2.28 vs residual sd 13.85, correlation 0.28. From extract_hybrid_technical.py (HPC, 6 Dec 2026). SHAP: Lundberg and Lee (2017)."
  },
  {
-  "slide": 31,
+  "slide": 35,
   "title": "Honest evidence: separate lineages, cohorts and claims",
   "section": "APPENDIX · 05 · SCIENTIFIC AUDIT",
   "time": "",
   "notes": "A held-out period stops being a fresh test once its scores influenced a choice. Website availability, a readable model and independent scientific validation are different checks."
  },
  {
-  "slide": 32,
+  "slide": 36,
   "title": "Where the error falls: RMSE maps, 2022–2024",
   "section": "APPENDIX · 06 · VERIFICATION MAPS",
   "time": "",
   "notes": "Maps: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/02_RMSE_RAW_MBC_REFIT_POLICIES.png and 05_ADDED_VALUE_OVER_RAW.png (panels cropped). mm/week, 551 cases, 0.05 degree."
  },
  {
-  "slide": 33,
+  "slide": 37,
   "title": "Where the corrected forecast is wet or dry, and when it helps",
   "section": "APPENDIX · 06 · BIAS, CORRELATION, SEASONS",
   "time": "",
   "notes": "551-case stored retrospective. Bias = forecast minus observed. SEASONAL_METRICS.csv; seasons are initialisation seasons. COUNTRY_METRICS_NAMED.csv."
  },
  {
-  "slide": 34,
+  "slide": 38,
   "title": "Corrected forecasts recover the observed rainfall pattern",
   "section": "APPENDIX · 06 · MEAN RAINFALL, 2022–2024",
   "time": "",
   "notes": "Mean Week-2 rainfall over the 551 forecasts of 2022-2024, mm/week, same colour scale. Source: FINAL_REFIT_RETROSPECTIVE_2022_2024_20261027/maps/01_MEAN_RAINFALL_CHIRPS_RAW_MBC_REFIT.png."
  },
  {
-  "slide": 35,
+  "slide": 39,
   "title": "MBC + AI/ML beats raw ECMWF in 89% of weeks",
   "section": "APPENDIX · 06 · WEEK BY WEEK",
   "time": "",
   "notes": "Each dot is one forecast (domain RMSE, cos-latitude weighted); lines are 15-forecast means. Computed here from tables/per_case_metrics.csv of the refit retrospective (551 forecasts)."
  },
  {
-  "slide": 36,
+  "slide": 40,
   "title": "Month by month: AI/ML improves on MBC in 31 of 36 months",
   "section": "APPENDIX · 06 · WHEN IT HELPS",
   "time": "",
   "notes": "Top: percentage of raw ECMWF's RMSE removed by MBC + AI/ML, per calendar month of each year (red = better, as on the maps). Bottom: RMSE(MBC) - RMSE(MBC + AI/ML), mm/week. Computed here from the year_month rows of tables/all_continuous_metrics.csv."
  },
  {
-  "slide": 37,
+  "slide": 41,
   "title": "Rain events: fewer false alarms, but heavy rain is still missed",
   "section": "APPENDIX · 06 · EVENTS",
   "time": "",
   "notes": "Performance diagram (Roebber 2009): probability of detection against success ratio; grey curves are critical success index, dashed lines frequency bias. Sources: tables/event_contingency_scores.csv and deterministic_discrimination_roc.csv of the refit retrospective."
  },
  {
-  "slide": 38,
+  "slide": 42,
   "title": "How sure are we? The gains hold when the months are resampled",
   "section": "APPENDIX · 06 · UNCERTAINTY",
   "time": "",
   "notes": "Dots are the RMSE differences over all 551 forecasts, bars 95% intervals. The first three rows are computed here from tables/per_case_metrics.csv (block = calendar month, 4,000 resamples, seed 20261206); the refit row is tables/PAIRED_OLD_VS_REFIT_MONTH_BLOCK_CI.csv."
  },
  {
-  "slide": 39,
-  "title": "Case study: 8–14 April 2024, during the long-rains floods",
-  "section": "APPENDIX · 06 · CASE STUDY",
-  "time": "",
-  "notes": "Forecast started 1 April 2024 (Week-2 = 8-14 April), the wettest April-May 2024 start over Kenya and Tanzania in the test store. Top: amounts in ICPAC's classes; bottom: terciles. deck_extras.py terciles, HPC 7 Dec 2026."
- },
- {
-  "slide": 40,
+  "slide": 43,
   "title": "Where the model helps most, and where it still struggles",
   "section": "APPENDIX · 06 · SEASONS AND EXTREMES",
   "time": "",
   "notes": "Skill: DETERMINISTIC_SKILL_AGAINST_REFIT_CLIMATOLOGY.csv (months are initialisation months). Extremes: RAINFALL_INTENSITY_METRICS.csv (CatBoost bias -69.10 mm/week for observed >= 100; +2.84 for 0-1 mm). Squared-error training pulls extremes towards the mean: one reason for probabilistic models and more drivers."
  },
  {
-  "slide": 41,
-  "title": "Probabilities from the ensemble, and the live forecasts",
-  "section": "APPENDIX · 06 · RELIABILITY AND LIVE WEEKS",
-  "time": "",
-  "notes": "Reliability and ROC: refit retrospective figures, 2022-2024; ensemble probability AUC 0.921 for the raw 10-member ensemble. Live weeks: verification summary of 6 Nov 2026 and the service on 23-24 Nov."
- },
- {
-  "slide": 42,
+  "slide": 44,
   "title": "Why add drivers, and where the 245-driver download stands",
   "section": "APPENDIX · 07 · CLIMATE DRIVERS",
   "time": "",
   "notes": "Readiness check on the HPC, 23 Nov 2026 (feature_dependencies_245.csv against the files present). The groups follow the 245-predictor catalogue (79 names recovered from earlier work, 166 proposed). Download counts from ~/status.sh at 14:28 EAT on 23 Nov. Plan: keep a group only if it lowers RMSE and CRPS under leave-one-year-out validation (SHAP and grouped ablation). The biggest blockers are IVT (7 drivers) and the 925 hPa fields."
  },
  {
-  "slide": 43,
-  "title": "The 119 candidate inputs, in nine groups",
-  "section": "APPENDIX · 07 · CLIMATE DRIVERS",
-  "time": "",
-  "notes": "Column list of the full-mask driver table (features_full/FEATURE_TABLE_MANIFEST.json); counts from deck_extras.py inputs (HPC, 6 Dec 2026); group contents from group_pca.py. Each group is reduced by PCA fitted on 2005-2021; the number kept follows Kaiser, broken stick, North and variance criteria (appendix)."
- },
- {
-  "slide": 44,
+  "slide": 45,
   "title": "The AI/ML ecosystem behind the forecast service",
   "section": "APPENDIX · 08 · FROM RESEARCH TO OPERATIONS",
   "time": "",
   "notes": "AI is the broad field; ML learns from data; deep learning uses multilayer networks. A useful AI system connects data, models, evidence, interfaces and operations."
  },
  {
-  "slide": 45,
+  "slide": 46,
   "title": "The Forecaster Copilot: an agent that answers from the forecast",
   "section": "APPENDIX · 08 · THE COPILOT",
   "time": "",
   "notes": "chatbot/agent.py: 18 tools (get_forecast, get_country_forecast, compare_countries, get_verification, get_seasonal_skill, get_weekly_bulletin, revise_bulletin, translate_bulletin, get_rainfall_monitoring, get_data_sources, get_model_info, show_map, list_forecast_weeks, compare_uploaded_forecast, search_references, search_web, search_wikipedia, read_web_page). General questions are answered from the model's knowledge; only ICPAC figures must come from tools."
  },
  {
-  "slide": 46,
+  "slide": 47,
   "title": "How the Copilot works: Claude reasons, the tools give the numbers",
   "section": "APPENDIX · 08 · THE COPILOT, INSIDE",
   "time": "",
   "notes": "The Copilot is an agent built on Claude through Anthropic's Messages API with tool use. A question comes in; for rainfall questions the service reads this week's forecast first so Claude can answer in one step. Claude then decides which of the tools it needs (forecast, country, verification, seasonal skill, bulletin, monitoring, maps, references and web search) and calls them, up to six rounds. The tools are the service's own code and data: Claude never computes the forecast. Before the answer is shown, the code checks that every rainfall amount and percentage in it appears in what the tools returned; if not, Claude is told which figures and gets one chance to rewrite; a second failure blocks the answer and the Copilot falls back to fixed sentences. The division of labour is the point: Claude brings understanding, reasoning and language; the service keeps the numbers and the decisions. chatbot/agent.py."
  },
  {
-  "slide": 47,
+  "slide": 48,
   "title": "What Claude brings to the forecast service",
   "section": "APPENDIX · 08 · THE COPILOT, VALUE",
   "time": "",
   "notes": "What it adds. For forecasters, time: Claude turns the computed bulletin into readable climate language, section by section; a section is kept only if it has the same paragraphs, every number is a forecast figure, it is no longer than before and it passes the tone check; otherwise the computed draft stands (chatbot/bulletin_writer.py, chatbot/tone.py). For users, reach: the forecast explained in twelve languages. For ICPAC, trust: the language model never supplies a number, and nothing is released without a forecaster. The provider is a setting, so ICPAC can change model or self-host without changing the service."
  },
  {
-  "slide": 48,
+  "slide": 49,
   "title": "Bulletins: evidence first, readable language second",
   "section": "APPENDIX · 08 · THE WEEKLY BULLETIN",
   "time": "",
   "notes": "Format v4 of the bulletin: How Last Week's Forecast Did carries the forecast map and every observation's map with their scores. The preview uses test data."
  },
  {
-  "slide": 49,
+  "slide": 50,
   "title": "Models worth trying next, and why they can beat the four trees",
   "section": "APPENDIX · 09 · NEXT MODELS",
   "time": "",
   "notes": "From docs/model_roadmap.md. Order of value for a small team: probabilities first (no new data needed), then whole-map models, then AI-model inputs. All are judged against the current MBC + AI/ML on CRPS, Brier scores at 50 and 200 mm/week and reliability."
- },
- {
-  "slide": 50,
-  "title": "Downscaling and fine-tuning AI models for the ICPAC region",
-  "section": "APPENDIX · 09 · ROADMAP",
-  "time": "",
-  "notes": "First realistic experiment: MBC against a residual U-Net with rainfall, circulation and terrain on a fixed fine grid. Success: held-out gains in spatial and event skill with calibrated uncertainty. Check licences: GenCast and Aurora weights are non-commercial. Progress through acceptance gates, not calendar promises."
  },
  {
   "slide": 51,
