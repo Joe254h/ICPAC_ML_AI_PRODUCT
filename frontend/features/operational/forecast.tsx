@@ -285,24 +285,23 @@ function Body({
       )}
       <div className="stats">
         <Stat
-          label={`Regional mean · ${SERIES[primary].label}`}
+          label={`Week-2 total · ${SERIES[primary].label}`}
           value={num(means[primary])}
           unit="mm"
-          hint="Area mean"
+          hint="Averaged over the 11 countries"
         />
-        <TypicalErrorStat detail={detail} layer={primary} />
         <Stat
-          label="Regional mean · raw ECMWF"
+          label="Week-2 total · raw ECMWF"
           value={num(means.raw)}
           unit="mm"
-          hint="Before correction"
+          hint="Before correction, averaged over the 11 countries"
         />
         <Stat
           label="Wettest country"
           value={wettest?.country ?? "—"}
           hint={
             wettest
-              ? `${num(wettest[primary]?.mean_mm)} mm area mean`
+              ? `${num(wettest[primary]?.mean_mm)} mm on average`
               : undefined
           }
           tone="amber"
@@ -322,17 +321,12 @@ function Body({
       <ObservedComparison detail={detail} />
       <Card
         title="Country outlook"
-        subtitle={
-          detail.typical_error?.layers[primary]
-            ? "Area mean and range, mm; typical error (RMSE) from the 2022–2024 reforecasts"
-            : "Area mean and range, mm"
-        }
+        subtitle="Week-2 total rainfall, mm: the country average and its range"
       >
         <CountryTable
           rows={detail.countries}
           layers={layers}
           forecastId={detail.forecast_id}
-          errors={detail.typical_error?.layers[primary]?.countries}
         />
       </Card>
       <Card title="Verification">
@@ -407,57 +401,5 @@ export default function Forecast({ id }: PageProps) {
         )}
       </div>
     </div>
-  );
-}
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-/** How far such forecasts usually miss, in plain words: the layer's mean absolute error
- * in a typical place, in the frozen 2022–2024 scores (never this week's). The RMSE stays
- * on the Verification page. */
-function TypicalErrorStat({
-  detail,
-  layer,
-}: {
-  detail: ForecastDetail;
-  layer: Variant;
-}) {
-  const error = detail.typical_error;
-  const scores = error?.layers[layer];
-  const usual = scores?.month?.mae ?? scores?.all.mae;
-  if (!error || !scores || usual == null) return null;
-  const when = scores.month
-    ? `forecasts issued in ${MONTHS[error.month - 1]}`
-    : "forecasts in any month";
-  return (
-    <Stat
-      label="Usually off by"
-      value={`about ${num(usual, 0)}`}
-      unit="mm"
-      hint={
-        <span title={`${error.label}. ${error.note}`}>
-          in a typical place, for {when} (2022–2024)
-          {scores.month && scores.all.mae != null && (
-            <>
-              <br />
-              about {num(scores.all.mae, 0)} mm over the whole year
-            </>
-          )}
-        </span>
-      }
-    />
   );
 }
