@@ -518,6 +518,27 @@ def install(app: FastAPI, dependency) -> None:
             raise HTTPException(404, "Unknown forecast") from None
         return service.probabilistic_summary(layer, threshold, source, forecast_id)
 
+    @app.get("/forecasts/{forecast_id}/probabilistic/explanation")
+    def forecast_probabilistic_explanation(
+        forecast_id: str,
+        layer: Literal["raw", "mbc", "hybrid"] | None = None,
+        threshold: float = Query(25.0, gt=0, le=500),
+        source: Literal["best", "chirps", "arc2", "rfe2", "imerg"] = "best",
+        platform=Depends(dependency),
+    ) -> dict:
+        """One sentence on what this week's reliability diagram, ROC curve and Brier skill
+        show, worded by the AI service from computed facts (every number checked), else
+        computed."""
+        from chatbot import skill_note
+
+        service = ForecastService(platform)
+        try:
+            service.repo.get(KIND, forecast_id)
+        except KeyError:
+            raise HTTPException(404, "Unknown forecast") from None
+        summary = service.probabilistic_summary(layer, threshold, source, forecast_id)
+        return skill_note.explain(summary) or {"text": "", "by": "none"}
+
     @app.get("/verification/seasonal")
     def seasonal_verification(
         model_id: str | None = Query(None, pattern=MODEL_ID),

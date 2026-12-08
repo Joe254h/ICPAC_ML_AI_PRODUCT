@@ -25,7 +25,7 @@ import {
   primaryOf,
 } from "@/features/operational/shared";
 import {
-  curvesSentence,
+  CurvesNote,
   Reliability,
   Roc,
   Stat,
@@ -194,14 +194,10 @@ function WeekChances({
               <Roc data={data} />
             </div>
           </div>
-          {curvesSentence(data) && (
-            <p
-              className="curves-note"
-              style={{ maxWidth: "none", marginTop: 12 }}
-            >
-              <strong>What the curves say:</strong> {curvesSentence(data)}
-            </p>
-          )}
+          <CurvesNote
+            data={data}
+            path={`/forecasts/${forecastId}/probabilistic/explanation?layer=${layer}&threshold=${threshold}&source=${source}`}
+          />
         </>
       )}
     </div>

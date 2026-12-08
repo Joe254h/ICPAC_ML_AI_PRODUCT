@@ -584,7 +584,7 @@ export function curvesSentence(data: ProbabilisticSummary): string | null {
 
 /** One sentence on what the two curves show: worded by the AI service from computed
  * scores, every number checked by the service, else computed here. */
-function CurvesNote({
+export function CurvesNote({
   path,
   data,
 }: {
