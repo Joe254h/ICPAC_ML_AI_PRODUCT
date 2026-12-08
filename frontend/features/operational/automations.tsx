@@ -96,10 +96,19 @@ function Coordination({
           {scheduled &&
             " The service's own weekly schedule is also on: switch one off so the week is not started twice."}
         </p>
+      ) : scheduled ? (
+        <p>
+          <Status tone="ok">Not needed now</Status> The service&apos;s own
+          schedule runs the weekly forecast and the verification. n8n is
+          optional: it would add email or chat messages to the forecasters. To
+          connect it, set N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET on the service
+          (deploy/n8n/README.md).
+        </p>
       ) : (
         <p>
-          <Status tone="planned">Not connected</Status> Set N8N_WEBHOOK_URL and
-          N8N_WEBHOOK_SECRET on the service (deploy/n8n/README.md).
+          <Status tone="planned">Not connected</Status> Nothing runs on a
+          schedule: switch the service&apos;s weekly schedule on, or connect n8n
+          with N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET (deploy/n8n/README.md).
         </p>
       )}
       {coordinator.configured && (

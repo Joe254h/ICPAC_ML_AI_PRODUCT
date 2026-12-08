@@ -205,15 +205,7 @@ function OutlookHero({
 
 // ------------------------------------------------------------------ readout
 
-const MONTH = (month: number) =>
-  new Date(Date.UTC(2000, month - 1, 1)).toLocaleString("en-GB", {
-    month: "long",
-    timeZone: "UTC",
-  });
-
-/** This week in plain words: how much, where, how close such forecasts usually are, and
- * when the week is checked. The usual miss is the mean absolute error of the frozen
- * 2022–2024 check, never this week's. */
+/** This week in plain words: how much rain, where, and when the week is checked. */
 function Readout({ detail }: { detail: ForecastDetail }) {
   const layer = primaryOf(detail);
   const rows = detail.countries.filter((r) => r[layer]);
@@ -224,9 +216,6 @@ function Readout({ detail }: { detail: ForecastDetail }) {
     (a, b) => (b[layer]?.max_mm ?? 0) - (a[layer]?.max_mm ?? 0),
   )[0];
   const means = detail.interpretation.domain_mean_mm;
-  const error = detail.typical_error;
-  const scores = error?.layers[layer];
-  const usual = scores?.month?.mae ?? scores?.all.mae;
   const verified = detail.verification_status === "available";
   const end = new Date(new Date(detail.valid_end).getTime() + 2 * 86_400_000);
   return (
@@ -260,19 +249,6 @@ function Readout({ detail }: { detail: ForecastDetail }) {
                 <small>mm</small>
               </b>
               <span>in {peak.country}</span>
-            </div>
-          )}
-          {usual != null && error && (
-            <div title={`${error.label}. ${error.note}`}>
-              <span>Usually off by</span>
-              <b>
-                about {num(usual, 0)}
-                <small>mm</small>
-              </b>
-              <span>
-                in a typical place, for forecasts issued in{" "}
-                {scores?.month ? MONTH(error.month) : "any month"} (2022–2024)
-              </span>
             </div>
           )}
           <div>

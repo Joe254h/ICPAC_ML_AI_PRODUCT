@@ -589,24 +589,30 @@ class OperationService:
         supplemental_service = SupplementalService(self.platform)
         result["supplemental"] = supplemental_service.build(forecast_id, body.actor)
         extra_record_id = (supplemental_service.appendix(forecast_id) or {}).get("record_id")
-        self._log(operation_id, "Preparing a frozen weekly bulletin draft for forecaster review")
-        existing = next(
-            (
-                b
-                for b in reversed(self.repo.list("bulletin"))
-                if b.get("kind") == WEEKLY
-                and b.get("forecast_id") == forecast_id
-                and b["status"] != "rejected"
-                and (b.get("facts", {}).get("supplemental") or {}).get("record_id")
-                == extra_record_id
-            ),
-            None,
-        )
-        bulletin = existing or BulletinService(self.platform).generate(
-            forecast_id=forecast_id, actor=body.actor
-        )
-        result["bulletin_id"] = bulletin["id"]
-        result["bulletin_status"] = bulletin["status"]
+        # The bulletin follows the calendar, as the cycle decided: a forecast for a week
+        # that has not begun gets its draft on that week's Sunday, not now.
+        draft_for = result.pop("draft_forecast_id", None)
+        if draft_for:
+            self._log(
+                operation_id, "Preparing a frozen weekly bulletin draft for forecaster review"
+            )
+            existing = next(
+                (
+                    b
+                    for b in reversed(self.repo.list("bulletin"))
+                    if b.get("kind") == WEEKLY
+                    and b.get("forecast_id") == draft_for
+                    and b["status"] != "rejected"
+                    and (b.get("facts", {}).get("supplemental") or {}).get("record_id")
+                    == extra_record_id
+                ),
+                None,
+            )
+            bulletin = existing or BulletinService(self.platform).generate(
+                forecast_id=draft_for, actor=body.actor
+            )
+            result["bulletin_id"] = bulletin["id"]
+            result["bulletin_status"] = bulletin["status"]
         result["review_required"] = True
         result["workflow_scope"] = (
             "Available forecast products and a frozen bulletin prepared for review; blocked scientific products are not approximated."
@@ -974,6 +980,8 @@ class OperationService:
             )
         else:
             week = self._week_to_draft(operation_id, result["forecast_id"])
+            # The week the bulletin is for (None: not yet), for the connected workflow.
+            result["draft_forecast_id"] = week
             if week:
                 result.update(self._prepare_draft(operation_id, body, week))
         # The monitoring and the further comparisons download many files from slower

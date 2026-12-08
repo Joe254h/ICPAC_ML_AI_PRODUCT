@@ -1,6 +1,7 @@
 "use client";
 /** Pieces shared by the forecast pages. */
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { Download } from "lucide-react";
 import Chart from "@/components/chart";
@@ -344,6 +345,26 @@ export function methodName(run: Pick<ForecastRun, "primary_layer">): string {
 }
 
 export function NoForecast() {
+  // A link to a week that is no longer held (the service's disk was emptied, or the week
+  // was taken out of the archive): say so, and open the latest forecast instead.
+  const search = useSearchParams();
+  const pathname = usePathname();
+  if (search.get("id"))
+    return (
+      <EmptyState
+        title="This forecast is no longer held"
+        action={
+          <LinkButton href={pathname} variant="green">
+            Open the latest forecast
+          </LinkButton>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          The link points to a week the service no longer keeps. The latest
+          forecast and the past weeks are listed in the forecast archive.
+        </p>
+      </EmptyState>
+    );
   return (
     <EmptyState
       title="No forecast has been issued yet"
@@ -455,13 +476,10 @@ export function CountryTable({
   rows,
   layers,
   forecastId,
-  errors,
 }: {
   rows: CountryRow[];
   layers: Variant[];
   forecastId: string;
-  /** Typical error (RMSE, mm/week) of the main layer by country, 2022–2024. */
-  errors?: Record<string, { rmse: number }>;
 }) {
   const main = layers.includes("hybrid") ? "hybrid" : "mbc";
   return (
@@ -472,20 +490,12 @@ export function CountryTable({
             <th>Country</th>
             {layers.map((layer) => (
               <th key={layer} className="num">
-                {SERIES[layer].label} mean
+                {SERIES[layer].label} average
               </th>
             ))}
             <th className="num">Median</th>
             <th className="num">Min</th>
             <th className="num">Max</th>
-            {errors && (
-              <th
-                className="num"
-                title="Typical grid-cell error over 2022–2024"
-              >
-                RMSE
-              </th>
-            )}
           </tr>
         </thead>
         <tbody>
@@ -511,9 +521,6 @@ export function CountryTable({
                 <td className="num">{num(stats?.median_mm)}</td>
                 <td className="num">{num(stats?.min_mm)}</td>
                 <td className="num">{num(stats?.max_mm)}</td>
-                {errors && (
-                  <td className="num">{num(errors[row.country]?.rmse)}</td>
-                )}
               </tr>
             );
           })}

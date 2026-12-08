@@ -1,0 +1,120 @@
+index,input,group,group_name,meaning,explained_variance_pct,top_loadings
+1,X_mean_mmweek,BASE,Operational inputs (the 24 of the live model),ECMWF ensemble-mean Week-2 rainfall,,
+2,X_spread_mmweek,BASE,Operational inputs (the 24 of the live model),ECMWF ensemble spread,,
+3,latitude_deg,BASE,Operational inputs (the 24 of the live model),latitude,,
+4,longitude_deg,BASE,Operational inputs (the 24 of the live model),longitude,,
+5,doy_sin,BASE,Operational inputs (the 24 of the live model),season (sine of day of year),,
+6,doy_cos,BASE,Operational inputs (the 24 of the live model),season (cosine of day of year),,
+7,MBC_forecast_mmweek,BASE,Operational inputs (the 24 of the live model),MBC-corrected rainfall,,
+8,atmospheric_PC01,BASE,Operational inputs (the 24 of the live model),component 1 of the 30 operational upper-air summaries,,
+9,atmospheric_PC02,BASE,Operational inputs (the 24 of the live model),component 2 of the 30 operational upper-air summaries,,
+10,atmospheric_PC03,BASE,Operational inputs (the 24 of the live model),component 3 of the 30 operational upper-air summaries,,
+11,atmospheric_PC04,BASE,Operational inputs (the 24 of the live model),component 4 of the 30 operational upper-air summaries,,
+12,atmospheric_PC05,BASE,Operational inputs (the 24 of the live model),component 5 of the 30 operational upper-air summaries,,
+13,atmospheric_PC06,BASE,Operational inputs (the 24 of the live model),component 6 of the 30 operational upper-air summaries,,
+14,atmospheric_PC07,BASE,Operational inputs (the 24 of the live model),component 7 of the 30 operational upper-air summaries,,
+15,atmospheric_PC08,BASE,Operational inputs (the 24 of the live model),component 8 of the 30 operational upper-air summaries,,
+16,atmospheric_PC09,BASE,Operational inputs (the 24 of the live model),component 9 of the 30 operational upper-air summaries,,
+17,atmospheric_PC10,BASE,Operational inputs (the 24 of the live model),component 10 of the 30 operational upper-air summaries,,
+18,atmospheric_PC11,BASE,Operational inputs (the 24 of the live model),component 11 of the 30 operational upper-air summaries,,
+19,atmospheric_PC12,BASE,Operational inputs (the 24 of the live model),component 12 of the 30 operational upper-air summaries,,
+20,atmospheric_PC13,BASE,Operational inputs (the 24 of the live model),component 13 of the 30 operational upper-air summaries,,
+21,atmospheric_PC14,BASE,Operational inputs (the 24 of the live model),component 14 of the 30 operational upper-air summaries,,
+22,atmospheric_PC15,BASE,Operational inputs (the 24 of the live model),component 15 of the 30 operational upper-air summaries,,
+23,atmospheric_PC16,BASE,Operational inputs (the 24 of the live model),component 16 of the 30 operational upper-air summaries,,
+24,atmospheric_PC17,BASE,Operational inputs (the 24 of the live model),component 17 of the 30 operational upper-air summaries,,
+25,G1_PC01,G1,Atmospheric state and dynamics,component 1 of atmospheric state and dynamics,23.9,q850 (+0.23); q700 (+0.22); rh700 (+0.21); q925 (+0.21)
+26,G1_PC02,G1,Atmospheric state and dynamics,component 2 of atmospheric state and dynamics,12.7,t850 (+0.32); lapse_t850_t500 (+0.30); t925 (+0.30); msl (-0.28)
+27,G1_PC03,G1,Atmospheric state and dynamics,component 3 of atmospheric state and dynamics,7.9,wind700_spread (+0.25); v700_spread (+0.24); u700_spread (+0.23); shear200_850 (+0.21)
+28,G1_PC04,G1,Atmospheric state and dynamics,component 4 of atmospheric state and dynamics,6.1,rh700_spread (+0.26); sp (+0.26); wind850 (+0.25); w925 (-0.23)
+29,G1_PC05,G1,Atmospheric state and dynamics,component 5 of atmospheric state and dynamics,4.6,z700 (+0.38); z500 (+0.38); z850 (+0.35); z200 (+0.30)
+30,G1_PC06,G1,Atmospheric state and dynamics,component 6 of atmospheric state and dynamics,4.2,rh850_spread (+0.27); v500 (+0.26); u850 (-0.26); wind850 (-0.24)
+31,G1_PC07,G1,Atmospheric state and dynamics,component 7 of atmospheric state and dynamics,3.7,div700 (+0.30); w850 (-0.28); div850 (-0.25); t200 (-0.22)
+32,G1_PC08,G1,Atmospheric state and dynamics,component 8 of atmospheric state and dynamics,3.6,div850 (+0.25); rh850_spread (-0.23); u925 (-0.23); div700 (-0.21)
+33,G1_PC09,G1,Atmospheric state and dynamics,component 9 of atmospheric state and dynamics,2.5,q700_spread (+0.33); rh700_spread (+0.32); u700 (+0.26); t500 (+0.25)
+34,G1_PC10,G1,Atmospheric state and dynamics,component 10 of atmospheric state and dynamics,2.2,wind700 (+0.44); v700 (-0.37); wind500 (+0.29); v200 (+0.27)
+35,G1_PC11,G1,Atmospheric state and dynamics,component 11 of atmospheric state and dynamics,2.0,vort700 (+0.38); w925 (+0.33); u850_spread (+0.30); v500 (-0.29)
+36,G1_PC12,G1,Atmospheric state and dynamics,component 12 of atmospheric state and dynamics,1.8,wind850_spread (+0.27); vort850 (-0.26); u850_spread (+0.25); t500 (+0.25)
+37,G2_PC01,G2,Moisture transport and budgets,component 1 of moisture transport and budgets,20.8,qv850 (+0.35); qwind850 (+0.30); ivt_v (+0.30); qv925 (+0.29)
+38,G2_PC02,G2,Moisture transport and budgets,component 2 of moisture transport and budgets,15.4,ivt (+0.38); tcw (+0.35); mfc850_spread (+0.33); qu700 (-0.31)
+39,G2_PC03,G2,Moisture transport and budgets,component 3 of moisture transport and budgets,11.4,qu850 (+0.40); qv700 (-0.33); qu925 (+0.33); q700_gradient_y (-0.31)
+40,G2_PC04,G2,Moisture transport and budgets,component 4 of moisture transport and budgets,8.8,mfc700 (+0.48); ivt_convergence (+0.45); mfc925 (-0.42); ivt_u (-0.22)
+41,G2_PC05,G2,Moisture transport and budgets,component 5 of moisture transport and budgets,7.2,q700_gradient_x (+0.46); mfc850 (+0.40); q850_gradient_x (+0.38); qv700 (+0.30)
+42,G2_PC06,G2,Moisture transport and budgets,component 6 of moisture transport and budgets,5.0,q850_gradient_x (+0.50); mfc850 (-0.42); q700_gradient_x (+0.31); qadv700 (+0.30)
+43,G2_PC07,G2,Moisture transport and budgets,component 7 of moisture transport and budgets,4.4,qadv850 (+0.61); tcw_week2_change (+0.46); q700_gradient_x (-0.28); q850_gradient_x (+0.25)
+44,G2_PC08,G2,Moisture transport and budgets,component 8 of moisture transport and budgets,4.2,qadv700 (+0.39); tcw_week2_change (+0.35); mfc925 (+0.31); ivt_spread (+0.30)
+45,G2_PC09,G2,Moisture transport and budgets,component 9 of moisture transport and budgets,3.6,tcw_week2_change (+0.75); qadv850 (-0.38); mfc850_spread (-0.20); q850_gradient_x (-0.19)
+46,G2_PC10,G2,Moisture transport and budgets,component 10 of moisture transport and budgets,3.1,ivt_spread (+0.48); qadv700 (-0.41); q700_gradient_y (-0.36); qu925 (-0.29)
+47,G2_PC11,G2,Moisture transport and budgets,component 11 of moisture transport and budgets,2.0,mfc850_spread (+0.65); mfc850 (-0.36); ivt (-0.36); mfc925 (+0.26)
+48,G2_PC12,G2,Moisture transport and budgets,component 12 of moisture transport and budgets,2.0,q700_gradient_x (+0.40); mfc925 (-0.40); q850_gradient_y (+0.30); ivt_spread (-0.30)
+49,G3_PC01,G3,Rainfall and ensemble statistics,component 1 of rainfall and ensemble statistics,76.7,tp_week2_median_log1p (+0.17); tp_week2_mean_log1p (+0.17); tp_week2_p25_log1p (+0.17); tp_week2_p75_log1p (+0.17)
+50,G3_PC02,G3,Rainfall and ensemble statistics,component 2 of rainfall and ensemble statistics,6.0,tp_week2_prob_ge75mm (+0.34); tp_week2_prob_ge50mm (+0.32); tp_spatial_max_7x7_log1p (-0.27); tp_neighborhood_prob_ge50mm (+0.27)
+51,G3_PC03,G3,Rainfall and ensemble statistics,component 3 of rainfall and ensemble statistics,2.9,tp_week1_to_week2_log_ratio (+0.66); tp_week2_skewness (+0.33); tp_week1_mean_log1p (-0.32); tp_week2_prob_ge75mm (+0.28)
+52,G3_PC04,G3,Rainfall and ensemble statistics,component 4 of rainfall and ensemble statistics,2.8,tp_week1_to_week2_log_ratio (+0.54); tp_week2_skewness (-0.48); tp_gradient_y (+0.36); tp_week2_prob_ge75mm (-0.27)
+53,G3_PC05,G3,Rainfall and ensemble statistics,component 5 of rainfall and ensemble statistics,2.5,tp_gradient_x (+0.72); tp_gradient_y (-0.57); convective_fraction_week2 (+0.20); large_scale_precip_week2_log1p (-0.17)
+54,G910_PC01,G910,Cloud microphysics and cloud/surface diagnostics,component 1 of cloud microphysics and cloud/surface diagnostics,45.4,tciw_log1p_gm2 (+0.36); ciwc500_log1p_mgkg (+0.35); cswc500_log1p_mgkg (+0.35); crwc700_log1p_mgkg (+0.33)
+55,G910_PC02,G910,Cloud microphysics and cloud/surface diagnostics,component 2 of cloud microphysics and cloud/surface diagnostics,13.0,clwc850_log1p_mgkg (+0.45); clwc700_log1p_mgkg (+0.44); tclw_log1p_gm2 (+0.36); fal (-0.33)
+56,G910_PC03,G910,Cloud microphysics and cloud/surface diagnostics,component 3 of cloud microphysics and cloud/surface diagnostics,9.0,blh (+0.74); skt (+0.63); crwc850_log1p_mgkg (+0.12); crwc700_log1p_mgkg (+0.12)
+57,G910_PC04,G910,Cloud microphysics and cloud/surface diagnostics,component 4 of cloud microphysics and cloud/surface diagnostics,8.4,crwc850_log1p_mgkg (+0.47); clwc850_log1p_mgkg (+0.42); clwc500_log1p_mgkg (-0.37); skt (-0.34)
+58,G910_PC05,G910,Cloud microphysics and cloud/surface diagnostics,component 5 of cloud microphysics and cloud/surface diagnostics,5.5,fal (+0.82); crwc850_log1p_mgkg (-0.26); clwc500_log1p_mgkg (+0.26); crwc700_log1p_mgkg (-0.24)
+59,G910_PC06,G910,Cloud microphysics and cloud/surface diagnostics,component 6 of cloud microphysics and cloud/surface diagnostics,5.4,tcc (+0.62); skt (-0.35); tciw_log1p_gm2 (+0.34); clwc700_log1p_mgkg (-0.30)
+60,G910_PC07,G910,Cloud microphysics and cloud/surface diagnostics,component 7 of cloud microphysics and cloud/surface diagnostics,4.8,clwc850_log1p_mgkg (+0.64); skt (+0.45); blh (-0.43); clwc700_log1p_mgkg (-0.36)
+61,G4_PC01,G4,Antecedent rainfall and land surface,component 1 of antecedent rainfall and land surface,53.8,chirps_prior_14d_log1p (+0.29); chirps_prior_21d_log1p (+0.28); wet_days_prior14 (+0.28); dry_days_prior14 (-0.28)
+62,G4_PC02,G4,Antecedent rainfall and land surface,component 2 of antecedent rainfall and land surface,13.5,chirps_anomaly_prior_7d (+0.46); chirps_anomaly_prior_14d (+0.45); chirps_anomaly_prior_30d (+0.36); stl2 (+0.31)
+63,G4_PC03,G4,Antecedent rainfall and land surface,component 3 of antecedent rainfall and land surface,10.7,stl1 (+0.57); stl2 (+0.50); chirps_anomaly_prior_14d (-0.31); chirps_anomaly_prior_30d (-0.30)
+64,G4_PC04,G4,Antecedent rainfall and land surface,component 4 of antecedent rainfall and land surface,5.3,chirps_prior_1d_log1p (+0.54); chirps_anomaly_prior_30d (-0.44); chirps_prior_3d_log1p (+0.39); stl1 (-0.27)
+65,G4_PC05,G4,Antecedent rainfall and land surface,component 5 of antecedent rainfall and land surface,3.5,sshf (+0.76); sm20 (-0.51); stl2 (+0.25); stl1 (+0.13)
+66,G4_PC06,G4,Antecedent rainfall and land surface,component 6 of antecedent rainfall and land surface,3.0,chirps_prior_1d_log1p (+0.48); chirps_prior_14d_log1p (-0.31); e (-0.29); slhf (-0.29)
+67,G4_PC07,G4,Antecedent rainfall and land surface,component 7 of antecedent rainfall and land surface,2.6,chirps_anomaly_prior_7d (+0.59); chirps_anomaly_prior_30d (-0.56); chirps_prior_1d_log1p (-0.42); chirps_prior_7d_log1p (+0.22)
+68,G5_PC01,G5,Ocean and climate indices,component 1 of ocean and climate indices,27.4,sst_nino34 (+0.40); nino34_90d (+0.39); sst_nino4 (+0.39); roni (+0.37)
+69,G5_PC02,G5,Ocean and climate indices,component 2 of ocean and climate indices,11.7,mjo_rmm2 (+0.49); mjo_phase_sin (+0.48); olr_prior7d (+0.39); olr_initial (+0.35)
+70,G5_PC03,G5,Ocean and climate indices,component 3 of ocean and climate indices,10.6,mjo_rmm1 (+0.51); mjo_phase_cos (+0.49); sst_eio (+0.44); dmi (-0.40)
+71,G5_PC04,G5,Ocean and climate indices,component 4 of ocean and climate indices,9.0,qbo_50hpa (+0.49); qbo_30hpa (+0.47); mjo_phase_cos (+0.37); mjo_rmm1 (+0.36)
+72,G5_PC05,G5,Ocean and climate indices,component 5 of ocean and climate indices,7.7,sst_eio (+0.37); qbo_30hpa (+0.33); sst_west_pacific (+0.32); qbo_50hpa (+0.31)
+73,G5_PC06,G5,Ocean and climate indices,component 6 of ocean and climate indices,7.1,qbo_30hpa (+0.40); sst_mozambique_channel (-0.36); qbo_50hpa (+0.35); dmi (-0.33)
+74,G5_PC07,G5,Ocean and climate indices,component 7 of ocean and climate indices,5.9,olr_initial (+0.55); olr_prior7d (+0.47); mjo_amplitude (-0.32); mjo_phase_sin (-0.32)
+75,G5_PC08,G5,Ocean and climate indices,component 8 of ocean and climate indices,4.9,mjo_amplitude (+0.87); olr_initial (+0.23); olr_prior7d (+0.20); sst_arabian_sea (+0.19)
+76,G5_PC09,G5,Ocean and climate indices,component 9 of ocean and climate indices,3.9,sst_mozambique_channel (+0.81); sst_arabian_sea (-0.33); mjo_amplitude (+0.32); sst_wio (-0.20)
+77,G5_PC10,G5,Ocean and climate indices,component 10 of ocean and climate indices,2.5,sst_west_pacific (+0.71); sst_arabian_sea (-0.41); soi (-0.33); sst_nino4 (+0.26)
+78,G6_PC01,G6,Regional circulation mechanisms,component 1 of regional circulation mechanisms,23.6,lake_victoria_moisture_inflow (+0.40); turkana_jet_speed (+0.39); turkana_jet_direction_cos (-0.34); congo_air_boundary_longitude (-0.34)
+79,G6_PC02,G6,Regional circulation mechanisms,component 2 of regional circulation mechanisms,13.8,arabian_sea_moisture_inflow (+0.54); somali_jet_850_v (-0.54); somali_jet_850_speed (-0.32); red_sea_moisture_inflow (-0.30)
+80,G6_PC03,G6,Regional circulation mechanisms,component 3 of regional circulation mechanisms,8.6,itcz_latitude (+0.56); aej_700_u (+0.45); somali_jet_850_speed (-0.36); tej_200_u (+0.30)
+81,G6_PC04,G6,Regional circulation mechanisms,component 4 of regional circulation mechanisms,8.1,mjo_x_enso (+0.55); iod_x_mjo (+0.53); turkana_jet_direction_sin (+0.31); turkana_jet_direction_cos (+0.27)
+82,G6_PC05,G6,Regional circulation mechanisms,component 5 of regional circulation mechanisms,7.7,iod_x_mjo (+0.40); turkana_jet_direction_sin (-0.40); turkana_jet_direction_cos (-0.37); mjo_x_enso (+0.36)
+83,G6_PC06,G6,Regional circulation mechanisms,component 6 of regional circulation mechanisms,6.5,itcz_strength_log1p (+0.60); mascarene_high_mslp (+0.38); aej_700_u (+0.38); turkana_jet_direction_cos (-0.28)
+84,G6_PC07,G6,Regional circulation mechanisms,component 7 of regional circulation mechanisms,5.1,mascarene_high_mslp (+0.71); congo_air_boundary_longitude (+0.40); somali_jet_850_speed (-0.35); lake_victoria_moisture_inflow (-0.25)
+85,G6_PC08,G6,Regional circulation mechanisms,component 8 of regional circulation mechanisms,4.9,tej_200_u (+0.45); congo_air_boundary_longitude (+0.42); somali_jet_850_speed (+0.42); red_sea_moisture_inflow (-0.36)
+86,G6_PC09,G6,Regional circulation mechanisms,component 9 of regional circulation mechanisms,4.4,iod_x_mjo (+0.62); mjo_x_enso (-0.61); mascarene_high_mslp (+0.24); congo_air_boundary_longitude (+0.21)
+87,G6_PC10,G6,Regional circulation mechanisms,component 10 of regional circulation mechanisms,3.9,red_sea_moisture_inflow (+0.52); itcz_latitude (-0.44); tej_200_u (+0.42); somali_jet_850_speed (-0.34)
+88,G6_PC11,G6,Regional circulation mechanisms,component 11 of regional circulation mechanisms,3.2,somali_jet_850_v (+0.56); itcz_strength_log1p (+0.45); aej_700_u (-0.42); somali_jet_850_speed (-0.29)
+89,G6_PC12,G6,Regional circulation mechanisms,component 12 of regional circulation mechanisms,3.0,aej_700_u (+0.52); tej_200_u (-0.47); itcz_latitude (-0.35); red_sea_moisture_inflow (-0.32)
+90,SST_INDIAN_EOF1,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 1 of Indian Ocean SST pattern (EOF),,
+91,SST_INDIAN_EOF2,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 2 of Indian Ocean SST pattern (EOF),,
+92,SST_INDIAN_EOF3,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 3 of Indian Ocean SST pattern (EOF),,
+93,SST_INDIAN_EOF4,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 4 of Indian Ocean SST pattern (EOF),,
+94,SST_INDIAN_EOF5,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 5 of Indian Ocean SST pattern (EOF),,
+95,SST_INDIAN_EOF6,SST_INDIAN,Indian Ocean SST pattern (EOF),pattern 6 of Indian Ocean SST pattern (EOF),,
+96,SST_PACIFIC_EOF1,SST_PACIFIC,Pacific SST pattern (EOF),pattern 1 of Pacific SST pattern (EOF),,
+97,SST_PACIFIC_EOF2,SST_PACIFIC,Pacific SST pattern (EOF),pattern 2 of Pacific SST pattern (EOF),,
+98,SST_PACIFIC_EOF3,SST_PACIFIC,Pacific SST pattern (EOF),pattern 3 of Pacific SST pattern (EOF),,
+99,SST_PACIFIC_EOF4,SST_PACIFIC,Pacific SST pattern (EOF),pattern 4 of Pacific SST pattern (EOF),,
+100,SST_PACIFIC_EOF5,SST_PACIFIC,Pacific SST pattern (EOF),pattern 5 of Pacific SST pattern (EOF),,
+101,SST_PACIFIC_EOF6,SST_PACIFIC,Pacific SST pattern (EOF),pattern 6 of Pacific SST pattern (EOF),,
+102,MSLP_EOF1,MSLP,Mean sea-level pressure pattern (EOF),pattern 1 of Mean sea-level pressure pattern (EOF),,
+103,MSLP_EOF2,MSLP,Mean sea-level pressure pattern (EOF),pattern 2 of Mean sea-level pressure pattern (EOF),,
+104,MSLP_EOF3,MSLP,Mean sea-level pressure pattern (EOF),pattern 3 of Mean sea-level pressure pattern (EOF),,
+105,MSLP_EOF4,MSLP,Mean sea-level pressure pattern (EOF),pattern 4 of Mean sea-level pressure pattern (EOF),,
+106,MSLP_EOF5,MSLP,Mean sea-level pressure pattern (EOF),pattern 5 of Mean sea-level pressure pattern (EOF),,
+107,MSLP_EOF6,MSLP,Mean sea-level pressure pattern (EOF),pattern 6 of Mean sea-level pressure pattern (EOF),,
+108,TP_WEEK2_EOF1,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 1 of Week-2 forecast rainfall pattern (EOF),,
+109,TP_WEEK2_EOF2,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 2 of Week-2 forecast rainfall pattern (EOF),,
+110,TP_WEEK2_EOF3,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 3 of Week-2 forecast rainfall pattern (EOF),,
+111,TP_WEEK2_EOF4,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 4 of Week-2 forecast rainfall pattern (EOF),,
+112,TP_WEEK2_EOF5,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 5 of Week-2 forecast rainfall pattern (EOF),,
+113,TP_WEEK2_EOF6,TP_WEEK2,Week-2 forecast rainfall pattern (EOF),pattern 6 of Week-2 forecast rainfall pattern (EOF),,
+114,CHIRPS_PRIOR30_EOF1,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 1 of Previous 30 days' observed rainfall pattern (EOF),,
+115,CHIRPS_PRIOR30_EOF2,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 2 of Previous 30 days' observed rainfall pattern (EOF),,
+116,CHIRPS_PRIOR30_EOF3,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 3 of Previous 30 days' observed rainfall pattern (EOF),,
+117,CHIRPS_PRIOR30_EOF4,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 4 of Previous 30 days' observed rainfall pattern (EOF),,
+118,CHIRPS_PRIOR30_EOF5,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 5 of Previous 30 days' observed rainfall pattern (EOF),,
+119,CHIRPS_PRIOR30_EOF6,CHIRPS_PRIOR30,Previous 30 days' observed rainfall pattern (EOF),pattern 6 of Previous 30 days' observed rainfall pattern (EOF),,
