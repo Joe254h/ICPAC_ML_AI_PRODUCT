@@ -562,7 +562,7 @@ export function curvesSentence(data: ProbabilisticSummary): string | null {
       ? "has no Brier skill yet"
       : `is ${bss > 0 ? "" : "not "}better than climatology (Brier skill ${num(bss, 2)})`;
   let text =
-    `Over ${data.weeks} ${data.weeks === 1 ? "week" : "weeks"} the ${SERIES[data.layer].label} ` +
+    `${data.weeks === 1 ? "This week" : `Over ${data.weeks} weeks`} the ${SERIES[data.layer].label} ` +
     `chance of more than ${num(data.threshold_mm, 0)} mm tells wet places from dry ones ${how} ` +
     `(ROC area ${num(auc, 2)}) and ${better}`;
   if (high.length) {

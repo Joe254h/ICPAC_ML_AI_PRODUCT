@@ -20,7 +20,8 @@ class Model:
     label = "Claude"
 
     def __init__(self, replies: list[str]):
-        self.replies, self.prompts = list(replies), []
+        self.replies = list(replies)
+        self.prompts: list[str] = []
 
     def respond(self, system, transcript, tools):
         self.prompts.append(transcript[-1]["text"])
@@ -31,8 +32,14 @@ def setup_function():
     skill_note._cache.clear()
 
 
+def facts(s: dict) -> dict:
+    f = skill_note.facts(s)
+    assert f is not None
+    return f
+
+
 def test_the_computed_sentence_states_the_scores():
-    f = skill_note.facts(summary())
+    f = facts(summary())
     text = skill_note.computed(f)
     assert f"ROC area {f['roc_area']:.2f}" in text and "6 weeks" in text
     assert text.count(". ") == 0 and text.endswith(".")
@@ -44,14 +51,14 @@ def test_an_over_confident_forecast_is_called_so():
     for row in s["reliability"]:
         if row["probability"] >= 0.5:
             row["observed"] = row["probability"] / 2
-    f = skill_note.facts(s)
+    f = facts(s)
     assert f["calibration"] == "over-confident"
     assert f"{f['high_chance_stated_pct']}%" in skill_note.computed(f)
 
 
 def test_the_ai_sentence_is_kept_only_when_its_numbers_are_facts():
     s = summary()
-    f = skill_note.facts(s)
+    f = facts(s)
     good = f"The chance of a wet week separates wet from dry places well (ROC area {f['roc_area']:.2f})."
     model = Model([good])
     assert skill_note.explain(s, model) == {"text": good, "by": "Claude"}
@@ -60,7 +67,7 @@ def test_the_ai_sentence_is_kept_only_when_its_numbers_are_facts():
     bad = "The forecast is right 97% of the time."
     model = Model([bad, bad])
     result = skill_note.explain(s, model)
-    assert result["by"] == "computed" and "97" not in result["text"]
+    assert result is not None and result["by"] == "computed" and "97" not in result["text"]
     assert "97" in model.prompts[1]  # told which figure to drop
 
 
