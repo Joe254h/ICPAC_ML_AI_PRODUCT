@@ -24,7 +24,12 @@ import {
   ofRecord,
   primaryOf,
 } from "@/features/operational/shared";
-import { Reliability, Roc, Stat } from "@/features/operational/skill";
+import {
+  curvesSentence,
+  Reliability,
+  Roc,
+  Stat,
+} from "@/features/operational/skill";
 
 /** The page anchor the archive links to. */
 export const OBSERVED_ANCHOR = "observed";
@@ -189,6 +194,14 @@ function WeekChances({
               <Roc data={data} />
             </div>
           </div>
+          {curvesSentence(data) && (
+            <p
+              className="curves-note"
+              style={{ maxWidth: "none", marginTop: 12 }}
+            >
+              <strong>What the curves say:</strong> {curvesSentence(data)}
+            </p>
+          )}
         </>
       )}
     </div>
