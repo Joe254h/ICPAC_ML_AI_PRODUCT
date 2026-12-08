@@ -326,6 +326,7 @@ function Body({
           height={600}
         />
       </Card>
+      <NormalCard detail={detail} />
       <Card title="What the forecast says">
         <Outlook bulletin={bulletin.data} />
       </Card>
@@ -375,6 +376,61 @@ function Body({
         </div>
       </Disclosure>
     </>
+  );
+}
+
+/** The forecast against the 2005–2021 Week-2 climatology: the map of below, near and above
+ * normal, a short explanation worded by the AI service from the computed comparison, and
+ * the shares of the region. Shown only for forecasts made with the climatology. */
+function NormalCard({ detail }: { detail: ForecastDetail }) {
+  const category = detail.interpretation.category;
+  const note = useApi<{ text: string; by: string }>(
+    category?.status === "available"
+      ? `/forecasts/${detail.forecast_id}/normal/explanation`
+      : null,
+  );
+  if (category?.status !== "available") return null;
+  const shares: [string, number | undefined, string][] = [
+    ["Above normal", category.above_pct, "#1b8a5a"],
+    ["Near normal", category.near_pct, "#8a8a80"],
+    ["Below normal", category.below_pct, "#b5651d"],
+    ["Often dry", category.no_category_pct, "#9c8f6a"],
+  ];
+  return (
+    <Card
+      title="Compared with normal"
+      subtitle={`Against what is normal for this time of year (CHIRPS, ${category.period})`}
+    >
+      <div className="grid-2" style={{ alignItems: "start" }}>
+        <img
+          src={`/api/forecasts/${detail.forecast_id}/map?layer=category`}
+          alt="Map of where next week's rain is expected to be below, near or above normal"
+          style={{ width: "100%", height: "auto" }}
+        />
+        <div style={{ display: "grid", gap: 16 }}>
+          {note.data?.text && (
+            <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55 }}>
+              {note.data.text}
+            </p>
+          )}
+          <div className="stats" style={{ margin: 0 }}>
+            {shares.map(([label, value, colour]) => (
+              <Stat
+                key={label}
+                label={label}
+                value={value == null ? "—" : `${num(value, 0)}%`}
+                hint={<span style={{ color: colour }}>of the region</span>}
+              />
+            ))}
+          </div>
+          <p className="muted-line" style={{ margin: 0 }}>
+            Below and above normal mean drier or wetter than two-thirds of the
+            same weeks in 2005–2021. Often dry: no rain in at least a third of
+            those weeks, so no category is given.
+          </p>
+        </div>
+      </div>
+    </Card>
   );
 }
 

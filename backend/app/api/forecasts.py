@@ -332,6 +332,18 @@ def install(app: FastAPI, dependency) -> None:
     def forecast(forecast_id: str = ForecastId, platform=Depends(dependency)) -> dict:
         return ForecastService(platform).get(forecast_id)
 
+    @app.get("/forecasts/{forecast_id}/normal/explanation")
+    def forecast_normal_explanation(
+        forecast_id: str = ForecastId, platform=Depends(dependency)
+    ) -> dict:
+        """How the forecast compares with the 2005-2021 normal, in one or two sentences
+        worded by the AI service from the computed comparison (every number checked), else
+        computed; empty when the forecast was made without the climatology."""
+        from chatbot import normal_note
+
+        detail = ForecastService(platform).get(forecast_id)
+        return normal_note.explain(detail) or {"text": "", "by": "none"}
+
     @app.get("/forecasts/{forecast_id}/map")
     def forecast_map(
         forecast_id: str = ForecastId,

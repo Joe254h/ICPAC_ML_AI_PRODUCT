@@ -192,7 +192,7 @@ export type Category = {
   near_pct?: number;
   above_pct?: number;
   no_category_pct?: number;
-  dominant?: "below normal" | "near normal" | "above normal" | "dry season";
+  dominant?: "below normal" | "near normal" | "above normal" | "often dry";
 };
 
 export type Metrics = {

@@ -86,12 +86,24 @@ class Scale:
 
     levels: tuple[float, ...]
     colors: tuple[str, ...]
+    # Names of the classes (bottom to top), written beside each box instead of the edges.
+    labels: tuple[str, ...] | None = None
 
 
 # Reference colour classes (sampled from the reference maps' colour bars).
 RAINFALL = Scale(
     (0.0, 1.0, 10.0, 30.0, 50.0, 100.0, 200.0, math.inf),
     ("#d8d8d8", "#ffa500", "#ffff00", "#caff70", "#00ff00", "#66cd00", "#228b22"),
+)
+
+
+# The forecast against the 2005-2021 Week-2 climatology: the tercile category, and where no
+# category can be given (often dry: no rain in a third of the 2005-2021 weeks, so the lower
+# tercile is 0 mm). Values 0-3.
+CATEGORY = Scale(
+    (-0.5, 0.5, 1.5, 2.5, 3.5),
+    ("#b5651d", "#d9d9d2", "#1b8a5a", "#f6f1e4"),
+    ("Below\nnormal", "Near\nnormal", "Above\nnormal", "Often\ndry"),
 )
 
 
@@ -400,6 +412,19 @@ def _colour_bar(figure: Figure, layout: Layout, scale: Scale, family: list[str])
         )
     )
     left, top, right, bottom = layout.bar
+    if scale.labels:
+        for index, name in enumerate(scale.labels):
+            y = bottom - (bottom - top) * (index + 0.5) / count
+            figure.text(
+                (right + BAR_LABEL_GAP_PX) / REFERENCE_PX,
+                1 - y / REFERENCE_PX,
+                name,
+                ha="left",
+                va="center",
+                fontsize=BAR_PT,
+                fontfamily=family,
+            )
+        return
     for index, level in enumerate(scale.levels[1:-1], start=1):
         y = bottom - (bottom - top) * index / count
         figure.text(

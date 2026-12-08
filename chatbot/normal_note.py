@@ -1,0 +1,144 @@
+"""One or two sentences on how a forecast compares with normal, for the forecast page.
+
+The comparison is computed by the forecast service (climate_engine/operational/
+climatology.py): the region's Week-2 total against its 2005-2021 normal, the shares of the
+region below, near and above normal or often dry, and each country's category. The AI
+service only words those facts; every number it writes must be one of them and the text
+must pass the tone check, otherwise the computed sentence is shown.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from chatbot import agent
+from chatbot.tone import TONE_RULES, tidy, tone_problems
+
+MONTHS = ("January February March April May June July August September October "
+          "November December").split()  # fmt: skip
+MAX_WORDS = 70
+
+SYSTEM = (
+    "You are an ICPAC forecaster telling farmers, water managers and disaster officers how "
+    "next week's rainfall compares with what is normal for this time of year. Write at most "
+    "two plain sentences, at most 60 words in all: say where rain is expected to be above "
+    "normal, where below normal, and that the areas marked often dry usually get little or no "
+    "rain at this time of year. Use only the countries and numbers given, written as given. "
+    "Return the sentences only.\n\n" + TONE_RULES
+)
+
+_cache: dict[str, dict[str, str]] = {}
+
+
+def facts(detail: dict[str, Any]) -> dict[str, Any] | None:
+    """The comparison as facts; None when the forecast was made without the climatology."""
+    interpretation = detail.get("interpretation") or {}
+    anomaly = interpretation.get("anomaly") or {}
+    category = interpretation.get("category") or {}
+    if anomaly.get("status") != "available" or category.get("status") != "available":
+        return None
+    groups: dict[str, list[str]] = {"above normal": [], "below normal": [], "near normal": []}
+    countries = []
+    for row in detail.get("countries") or []:
+        a, c = row.get("anomaly") or {}, row.get("category") or {}
+        if a.get("status") != "available":
+            continue
+        dominant = c.get("dominant")
+        if dominant in groups:
+            groups[dominant].append(row["country"])
+        countries.append({"country": row["country"], "category": dominant,
+                          "percent_of_normal": a.get("percent_of_normal")})  # fmt: skip
+    normal = float(anomaly["normal_mm"])
+    month = int(anomaly.get("month") or 0)
+    return {
+        "normal_period": anomaly.get("period"),
+        "forecast_month": MONTHS[month - 1] if 1 <= month <= 12 else None,
+        "region_forecast_mm": round(normal + float(anomaly["anomaly_mm"]), 1),
+        "region_normal_mm": round(normal, 1),
+        "region_percent_of_normal": anomaly.get("percent_of_normal"),
+        "region_above_normal_pct": round(float(category.get("above_pct") or 0)),
+        "region_near_normal_pct": round(float(category.get("near_pct") or 0)),
+        "region_below_normal_pct": round(float(category.get("below_pct") or 0)),
+        "region_often_dry_pct": round(float(category.get("no_category_pct") or 0)),
+        "countries_above_normal": groups["above normal"],
+        "countries_below_normal": groups["below normal"],
+        "countries_near_normal": groups["near normal"],
+        "countries": countries,
+    }
+
+
+def _list(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def computed(f: dict[str, Any]) -> str:
+    """The sentences without the AI service."""
+    first = (
+        f"Across the region about {f['region_forecast_mm']:.1f} mm is expected over the week, "
+        f"against a {f['normal_period']} normal of {f['region_normal_mm']:.1f} mm"
+    )
+    if f["region_percent_of_normal"] is not None:
+        first += f" ({f['region_percent_of_normal']}% of normal)"
+    parts = []
+    if f["countries_above_normal"]:
+        parts.append(f"above normal in {_list(f['countries_above_normal'])}")
+    if f["countries_below_normal"]:
+        parts.append(f"below normal in {_list(f['countries_below_normal'])}")
+    if f["countries_near_normal"]:
+        parts.append(f"near normal in {_list(f['countries_near_normal'])}")
+    second = ("Rain is mostly " + "; ".join(parts) + ". ") if parts else ""
+    return (
+        f"{first}. {second}{f['region_often_dry_pct']}% of the region is often dry at this "
+        "time of year and gets no category."
+    )
+
+
+def _known(f: dict[str, Any]) -> list[float]:
+    numbers = [float(v) for v in f.values() if isinstance(v, (int, float)) and v is not None]
+    numbers += [float(c["percent_of_normal"]) for c in f["countries"]
+                if c.get("percent_of_normal") is not None]  # fmt: skip
+    numbers += [float(y) for y in str(f.get("normal_period") or "").replace("–", "-").split("-")
+                if y.isdigit()]  # fmt: skip
+    return numbers
+
+
+def problems(text: str, f: dict[str, Any]) -> list[str]:
+    issues = []
+    if missing := agent.unsupported_numbers(text, _known(f)):
+        issues.append("numbers not in the facts: " + ", ".join(missing))
+    if len(text.split()) > MAX_WORDS:
+        issues.append("too long")
+    if text.count(". ") > 1 or "\n" in text:
+        issues.append("more than two sentences")
+    issues += tone_problems(text)
+    return issues
+
+
+def explain(detail: dict[str, Any], model: Any = None) -> dict[str, str] | None:
+    """{text, by}: the AI service's sentences when they pass every check, else computed.
+    None when the forecast was not compared with normal."""
+    f = facts(detail)
+    if f is None:
+        return None
+    key = json.dumps(f, sort_keys=True)
+    if key in _cache:
+        return _cache[key]
+    result = {"text": computed(f), "by": "computed"}
+    model = model or agent.chat_model()
+    if model is not None:
+        note = ""
+        for _attempt in range(2):
+            prompt = "Facts: " + json.dumps(f) + (f"\n\nFix: {note}" if note else "")
+            try:
+                reply = model.respond(SYSTEM, [{"role": "user", "text": prompt}], [])
+            except Exception:  # the computed sentences stand
+                break
+            text = tidy(reply.text.strip().strip('"'))
+            issues = problems(text, f)
+            if not issues:
+                result = {"text": text, "by": getattr(model, "label", "AI")}
+                break
+            note = "; ".join(issues)
+    _cache[key] = result
+    return result

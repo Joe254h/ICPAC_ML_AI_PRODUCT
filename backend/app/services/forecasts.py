@@ -723,7 +723,10 @@ class ForecastService:
         self, forecast_id: str, layer: str, style: str | None = None, country: str | None = None
     ) -> bytes:
         """Rainfall layers in the weekly bulletin's layout by default; the residual, and any
-        layer with style="package", as the image frozen in the package."""
+        layer with style="package", as the image frozen in the package; "category", the
+        forecast compared with normal."""
+        if layer == "category":
+            return self.category_png(forecast_id, country)
         if layer not in packages.MAP_LAYERS:
             raise ValueError(f"Map layers: {', '.join(packages.MAP_LAYERS)}")
         self.repo.get(KIND, forecast_id)
@@ -757,6 +760,25 @@ class ForecastService:
                 partial.replace(path)
             finally:
                 partial.unlink(missing_ok=True)
+        return path.read_bytes()
+
+    def category_png(self, forecast_id: str, country: str | None = None) -> bytes:
+        """The forecast against the 2005-2021 Week-2 climatology, as a map (cached)."""
+        self.repo.get(KIND, forecast_id)
+        if country is not None and country not in {
+            c.name for c in maps.load_boundaries(maps.BOUNDARIES)
+        }:
+            raise ValueError(f"Unknown map country: {country}")
+        inputs = BulletinInputs.from_package(self.directory(forecast_id))
+        cache = package_root().parent / "map-previews" / forecast_id
+        cache.mkdir(parents=True, exist_ok=True)
+        path = cache / f"icpac-category-v1-{country or 'region'}.png"
+        if not path.exists():
+            try:
+                png = weekly.category_png(inputs, country)
+            except ValueError as exc:
+                raise Unavailable(str(exc)) from None
+            path.write_bytes(png)
         return path.read_bytes()
 
     def overlay_png(self, forecast_id: str, layer: str) -> bytes:

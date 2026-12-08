@@ -18,6 +18,7 @@ Without the artifact the service reports both as unavailable, never synthesised.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,8 @@ import numpy as np
 
 from climate_engine.operational.grid import DomainGrid
 from climate_engine.operational.settings import repo_path
+
+log = logging.getLogger(__name__)
 
 DEFAULT_PATH = (
     "artifacts/climatology/WEEK2_CLIMATOLOGY_CHIRPS_2005_2021_V1/"
@@ -138,6 +141,12 @@ def for_grid(grid: DomainGrid, cfg: dict | None = None) -> Climatology | None:
         return None
     key = (str(path), path.stat().st_mtime, grid.checksum, int(grid.domain_cells.size))
     if key not in _CACHE:
+        with np.load(path, allow_pickle=False) as data:  # cheap: one scalar is read
+            cells = int(data["official_mask_cells"]) if "official_mask_cells" in data else None
+        if cells is not None and cells != int(grid.domain_cells.size):
+            log.warning("Week-2 climatology %s is for %s cells, not %s: not used",
+                        path.name, cells, grid.domain_cells.size)  # fmt: skip
+            return None
         _CACHE.clear()
         _CACHE[key] = load(path, grid)
     return _CACHE[key]
@@ -182,7 +191,7 @@ def compare(
     }
     shares["no_category_pct"] = round(100 * float(weights[~defined].sum()) / total, 1)
     if shares["no_category_pct"] >= 50:
-        dominant = "dry season"
+        dominant = "often dry"
     else:
         code = max((BELOW, NEAR, ABOVE), key=lambda c: float(weights[cats == c].sum()))
         dominant = NAMES[code]

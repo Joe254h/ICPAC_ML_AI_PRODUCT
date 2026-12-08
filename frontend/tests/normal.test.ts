@@ -29,10 +29,10 @@ test("says how a country compares with normal", () => {
     normalText(
       row(
         { status: "available", normal_mm: 0.4, percent_of_normal: null },
-        { status: "available", dominant: "dry season" },
+        { status: "available", dominant: "often dry" },
       ),
     ),
-  ).toBe("Dry season, normal 0.4 mm");
+  ).toBe("Often dry, normal 0.4 mm");
   expect(
     normalText(row({ status: "unavailable" }, { status: "unavailable" })),
   ).toBe("—");

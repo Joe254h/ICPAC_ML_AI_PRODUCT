@@ -97,7 +97,7 @@ lane in CI additionally checks these files. The backend reads this directory thr
 serves; Docker Compose mounts the directory read-only over it, and a deployment can mount
 a bucket with newer registered versions the same way.
 
-## The Week-2 climatology (to be added from the HPC)
+## The Week-2 climatology (HPC, 9 December 2026)
 
 ```text
 artifacts/climatology/WEEK2_CLIMATOLOGY_CHIRPS_2005_2021_V1/
@@ -110,5 +110,5 @@ artifacts/climatology/WEEK2_CLIMATOLOGY_CHIRPS_2005_2021_V1/
 Built by `training/climatology/build_week2_climatology.py` from the observed CHIRPS Week-2
 totals of the final refit's 2005–2021 training cases. Forecasts made after it is in place
 are compared with normal: anomaly (mm and percent of normal) and the tercile category
-(below, near, above normal; none in the dry season, where the lower tercile is 0 mm).
+(below, near, above normal; "often dry" where the lower tercile is 0 mm, no category).
 Without it, both stay reported as unavailable. `WEEK2_CLIMATOLOGY_PATH` points elsewhere.

@@ -24,6 +24,7 @@ artifacts/*
 !artifacts/domain/
 !artifacts/bundles/
 !artifacts/verification/
+!artifacts/climatology/
 observations/*
 forecasts/*
 !forecasts/README.md

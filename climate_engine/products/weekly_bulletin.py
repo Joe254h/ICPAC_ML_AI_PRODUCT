@@ -961,6 +961,29 @@ def rainfall_png(
     )
 
 
+def category_png(inputs: BulletinInputs, country: str | None = None) -> bytes:
+    """The forecast compared with normal: below, near or above normal for the 2005-2021
+    climatology of the initialisation month, and "often dry" where no category can be
+    given. Raises ValueError when the forecast was made without the climatology."""
+    with ncio.open_dataset(inputs.package / "forecast.nc") as dataset:
+        if "tercile_category" not in dataset or "climatology_mean" not in dataset:
+            raise ValueError("This forecast was made without the Week-2 climatology")
+        category = np.array(dataset["tercile_category"].values, dtype=float)
+        normal = np.array(dataset["climatology_mean"].values, dtype=float)
+        latitude = np.array(dataset.latitude.values, dtype=float)
+        longitude = np.array(dataset.longitude.values, dtype=float)
+    values = np.where(np.isfinite(category), category, np.where(np.isfinite(normal), 3.0, np.nan))
+    facts = inputs.interpretation
+    period = period_label(facts["valid_start"], facts["valid_end"], "%b")
+    return weekly_maps.render(
+        f"Week-2 rainfall compared with normal, {period}",
+        maps.Field("category", values, latitude, longitude),
+        scale=weekly_maps.CATEGORY,
+        country=country,
+        note=map_note(inputs, facts["method"]["label"]),
+    )
+
+
 def fit_reference_figure(source: bytes, generated: bytes, image_format: str = "PNG") -> bytes:
     """Pad a generated map to the reference picture's aspect ratio, keeping its resolution,
     so it fills the reference's unchanged Word figure box."""

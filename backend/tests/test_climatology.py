@@ -43,7 +43,7 @@ def test_categories_and_the_dry_season(env, tmp_path):
     dry = climatology.load(write(tmp_path / "d.npz", cells, 0.4, 0.0, 0.5), env.grid)
     anomaly, category = climatology.compare(np.full(cells, 2.0), dry, 1, weights, "hybrid")
     assert anomaly["percent_of_normal"] is None
-    assert category["dominant"] == "dry season" and category["no_category_pct"] == 100.0
+    assert category["dominant"] == "often dry" and category["no_category_pct"] == 100.0
 
 
 def test_a_climatology_is_refused_for_another_mask_or_the_test_years(env, tmp_path):
@@ -81,3 +81,50 @@ def test_without_a_climatology_nothing_is_invented(env, fast_maps, monkeypatch, 
     detail = env.client.get(f"/forecasts/{record['forecast_id']}").json()
     assert detail["countries"][0]["anomaly"]["status"] == "unavailable"
     assert detail["interpretation"]["anomaly"]["status"] == "unavailable"
+
+
+def test_the_comparison_is_mapped_and_explained(env, fast_maps, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from chatbot import normal_note
+
+    path = write(tmp_path / "clim.npz", env.grid.domain_cells.size)
+    monkeypatch.setenv("WEEK2_CLIMATOLOGY_PATH", str(path))
+    record = run(env)
+    forecast_id = record["forecast_id"]
+    image = env.client.get(f"/forecasts/{forecast_id}/map?layer=category")
+    assert image.status_code == 200 and image.content[:4] == b"\x89PNG"
+    note = env.client.get(f"/forecasts/{forecast_id}/normal/explanation").json()
+    assert "normal of 10.0 mm" in note["text"] and note["by"] in ("computed", "Claude", "test")
+    # The AI service's wording is kept only when its numbers are the facts.
+    detail = env.client.get(f"/forecasts/{forecast_id}").json()
+    f = normal_note.facts(detail)
+    assert f is not None and f["region_normal_mm"] == 10.0
+
+    class Model:
+        label = "Claude"
+
+        def __init__(self, text):
+            self.text = text
+
+        def respond(self, system, transcript, tools):
+            return SimpleNamespace(text=self.text, calls=[], raw=None)
+
+    normal_note._cache.clear()
+    good = f"Rain is expected against a normal of {f['region_normal_mm']:.1f} mm for the region."
+    assert normal_note.explain(detail, Model(good)) == {"text": good, "by": "Claude"}
+    normal_note._cache.clear()
+    invented = normal_note.explain(detail, Model("Expect 432 mm everywhere."))
+    assert invented is not None and invented["by"] == "computed" and "432" not in invented["text"]
+
+
+def test_no_map_or_explanation_without_the_climatology(env, fast_maps, tmp_path, monkeypatch):
+    monkeypatch.setenv("WEEK2_CLIMATOLOGY_PATH", str(tmp_path / "missing.npz"))
+    forecast_id = run(env)["forecast_id"]
+    assert env.client.get(f"/forecasts/{forecast_id}/map?layer=category").status_code in (
+        404,
+        409,
+        422,
+        503,
+    )
+    assert env.client.get(f"/forecasts/{forecast_id}/normal/explanation").json()["text"] == ""

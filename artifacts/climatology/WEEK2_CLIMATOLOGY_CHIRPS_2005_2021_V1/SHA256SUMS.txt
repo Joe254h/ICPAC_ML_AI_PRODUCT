@@ -1,0 +1,1 @@
+6ead95f3a4df870e18d48b255b8491310661f77a2c9c5b076268bb2e9aacf9e1  week2_climatology_chirps_2005_2021.npz
