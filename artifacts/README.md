@@ -96,3 +96,19 @@ lane in CI additionally checks these files. The backend reads this directory thr
 `ARTIFACT_ROOT`. The backend image carries a copy, so every image pins the model it
 serves; Docker Compose mounts the directory read-only over it, and a deployment can mount
 a bucket with newer registered versions the same way.
+
+## The Week-2 climatology (to be added from the HPC)
+
+```text
+artifacts/climatology/WEEK2_CLIMATOLOGY_CHIRPS_2005_2021_V1/
+├── week2_climatology_chirps_2005_2021.npz   (12, 205999) per initialisation month: mean,
+│                                             median, 10th, 33.3rd, 66.7th, 90th percentiles
+├── manifest.json                             how it was made, case counts per month
+└── SHA256SUMS.txt                            checked by scripts/verify_artifacts
+```
+
+Built by `training/climatology/build_week2_climatology.py` from the observed CHIRPS Week-2
+totals of the final refit's 2005–2021 training cases. Forecasts made after it is in place
+are compared with normal: anomaly (mm and percent of normal) and the tercile category
+(below, near, above normal; none in the dry season, where the lower tercile is 0 mm).
+Without it, both stay reported as unavailable. `WEEK2_CLIMATOLOGY_PATH` points elsewhere.

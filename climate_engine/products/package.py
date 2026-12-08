@@ -264,7 +264,13 @@ def interpretation_inputs(
             entry["hybrid_minus_mbc_mean_mm"] = round(
                 row["hybrid"]["mean_mm"] - row["mbc"]["mean_mm"], 3
             )
+        if row.get("anomaly", {}).get("status") == "available":
+            entry["normal_mm"] = row["anomaly"]["normal_mm"]
+            entry["anomaly_mm"] = row["anomaly"]["anomaly_mm"]
+            entry["percent_of_normal"] = row["anomaly"]["percent_of_normal"]
+            entry["category"] = row["category"]["dominant"]
         countries.append(entry)
+    compared = (p.get("climatology") or {}).get("domain")
     return {
         "forecast_id": run.forecast_id,
         "initialization": p["forecast_initialization"],
@@ -292,8 +298,12 @@ def interpretation_inputs(
         "input": {"label": p["input_label"], "synthetic": synthetic},
         "domain_mean_mm": domain_means(run, grid),
         "countries": countries,
-        "anomaly": {"status": "unavailable", "missing_dependency": MISSING_REFERENCES["anomaly"]},
-        "category": {
+        "anomaly": compared["anomaly"]
+        if compared
+        else {"status": "unavailable", "missing_dependency": MISSING_REFERENCES["anomaly"]},
+        "category": compared["category"]
+        if compared
+        else {
             "status": "unavailable",
             "missing_dependency": MISSING_REFERENCES["category"],
         },
@@ -451,7 +461,8 @@ def manifest(run: ForecastRun, directory: Path, model: dict[str, Any]) -> dict[s
         "missing_dependencies": {
             key: value
             for key, value in MISSING_REFERENCES.items()
-            if key != "bulletin" or WordTemplateGenerator().status()["status"] != "ready"
+            if (key != "bulletin" or WordTemplateGenerator().status()["status"] != "ready")
+            and (key not in ("anomaly", "category") or not p.get("climatology"))
         },
         "verification_status": (run.verification or NO_VERIFICATION)["status"],
         "layers": run_layers(run),

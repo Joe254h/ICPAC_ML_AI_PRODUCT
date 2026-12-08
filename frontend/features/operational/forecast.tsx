@@ -290,6 +290,17 @@ function Body({
           unit="mm"
           hint="Averaged over the 11 countries"
         />
+        {detail.interpretation.anomaly?.status === "available" && (
+          <Stat
+            label="Compared with normal"
+            value={
+              detail.interpretation.anomaly.percent_of_normal != null
+                ? `${detail.interpretation.anomaly.percent_of_normal}%`
+                : `${num(detail.interpretation.anomaly.anomaly_mm)} mm`
+            }
+            hint={`of the ${detail.interpretation.anomaly.period} normal for this time of year (${num(detail.interpretation.anomaly.normal_mm)} mm)`}
+          />
+        )}
         <Stat
           label="Week-2 total · raw ECMWF"
           value={num(means.raw)}

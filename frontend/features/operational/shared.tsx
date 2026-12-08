@@ -472,6 +472,21 @@ export function mapUrl(
   );
 }
 
+/** A country against normal in words: "Above normal, 150% of normal (12.3 mm)". */
+export function normalText(row: CountryRow): string {
+  const a = row.anomaly;
+  const c = row.category;
+  if (a?.status !== "available") return "—";
+  const label = c?.dominant
+    ? c.dominant.charAt(0).toUpperCase() + c.dominant.slice(1)
+    : "";
+  const amount =
+    a.percent_of_normal != null
+      ? `${a.percent_of_normal}% of normal`
+      : `normal ${num(a.normal_mm)} mm`;
+  return label ? `${label}, ${amount}` : amount;
+}
+
 export function CountryTable({
   rows,
   layers,
@@ -482,6 +497,7 @@ export function CountryTable({
   forecastId: string;
 }) {
   const main = layers.includes("hybrid") ? "hybrid" : "mbc";
+  const normal = rows.some((r) => r.anomaly?.status === "available");
   return (
     <div className="table-wrap">
       <table className="data">
@@ -496,6 +512,7 @@ export function CountryTable({
             <th className="num">Median</th>
             <th className="num">Min</th>
             <th className="num">Max</th>
+            {normal && <th>Compared with normal</th>}
           </tr>
         </thead>
         <tbody>
@@ -521,6 +538,7 @@ export function CountryTable({
                 <td className="num">{num(stats?.median_mm)}</td>
                 <td className="num">{num(stats?.min_mm)}</td>
                 <td className="num">{num(stats?.max_mm)}</td>
+                {normal && <td>{normalText(row)}</td>}
               </tr>
             );
           })}
