@@ -102,7 +102,11 @@ def test_open_data_forecast_runs_end_to_end_through_the_api(client, tmp_path):
         data = stored.load()
     grid = load_grid(MASK)
     layers = {v for v in data.data_vars if not str(v).startswith("members_above_")}
-    assert layers == {"raw", "mbc", "domain_mask"}
+    # The 2005-2021 Week-2 climatology is versioned with the artifacts: the forecast (MBC
+    # here, the AI/ML layer being in progress) is compared with normal.
+    assert layers == {"raw", "mbc", "domain_mask", "climatology_mean", "tercile_category"}
+    assert provenance["climatology"]["layer"] == "mbc" and provenance["climatology"]["month"] == 10
+    assert detail["countries"][0]["anomaly"]["status"] == "available"
     assert int(data.attrs["probability_members"]) >= 2
     fields = {name: data[name].values.astype(np.float64) for name in ("raw", "mbc")}
     for values in fields.values():
