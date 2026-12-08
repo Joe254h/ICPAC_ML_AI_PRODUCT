@@ -546,14 +546,57 @@ function range(interval: [number, number] | null | undefined, digits: number) {
     : undefined;
 }
 
+/** The sentence computed from the scores, as the service computes it: shown until (or
+ * when) the AI service's wording is not available. */
+export function curvesSentence(data: ProbabilisticSummary): string | null {
+  if (!data.weeks || data.auc == null) return null;
+  const pct = (v: number) => Math.round(v * 100);
+  const high = (data.reliability ?? []).filter(
+    (b) => b.observed != null && b.probability >= 0.5 && b.count,
+  );
+  const auc = data.auc;
+  const how = auc >= 0.8 ? "well" : auc >= 0.7 ? "fairly" : "weakly";
+  const bss = data.brier_skill;
+  const better =
+    bss == null
+      ? "has no Brier skill yet"
+      : `is ${bss > 0 ? "" : "not "}better than climatology (Brier skill ${num(bss, 2)})`;
+  let text =
+    `Over ${data.weeks} ${data.weeks === 1 ? "week" : "weeks"} the ${SERIES[data.layer].label} ` +
+    `chance of more than ${num(data.threshold_mm, 0)} mm tells wet places from dry ones ${how} ` +
+    `(ROC area ${num(auc, 2)}) and ${better}`;
+  if (high.length) {
+    const cells = high.reduce((a, b) => a + b.count, 0);
+    const stated = pct(
+      high.reduce((a, b) => a + b.probability * b.count, 0) / cells,
+    );
+    const happened = pct(
+      high.reduce((a, b) => a + (b.observed ?? 0) * b.count, 0) / cells,
+    );
+    if (happened < stated - 10 || happened > stated + 10)
+      text +=
+        `, ${happened < stated ? "but it is over-confident" : "and it is cautious"}: ` +
+        `where it gave ${stated}% on average, rain above the threshold came in ${happened}% of cells`;
+    else text += ", and its high chances come true about as often as stated";
+  }
+  return text + ".";
+}
+
 /** One sentence on what the two curves show: worded by the AI service from computed
- * scores, every number checked by the service, else computed. */
-function CurvesNote({ path }: { path: string }) {
+ * scores, every number checked by the service, else computed here. */
+function CurvesNote({
+  path,
+  data,
+}: {
+  path: string;
+  data: ProbabilisticSummary;
+}) {
   const note = useApi<{ text: string; by: string }>(path);
-  if (!note.data?.text) return null;
+  const text = note.data?.text || (note.loading ? null : curvesSentence(data));
+  if (!text) return null;
   return (
     <p className="curves-note" style={{ maxWidth: "none", marginTop: 12 }}>
-      <strong>What the curves say:</strong> {note.data.text}
+      <strong>What the curves say:</strong> {text}
     </p>
   );
 }
@@ -665,6 +708,7 @@ export function ProbabilisticVerification() {
             </div>
           </div>
           <CurvesNote
+            data={data}
             path={`/verification/probabilistic/explanation?${picked ? `layer=${picked}&` : ""}threshold=${threshold}&source=${source}`}
           />
           <details style={{ marginTop: 10 }}>
