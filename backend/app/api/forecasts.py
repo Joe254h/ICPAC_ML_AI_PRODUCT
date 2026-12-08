@@ -487,6 +487,20 @@ def install(app: FastAPI, dependency) -> None:
         best layer the verified weeks hold."""
         return ForecastService(platform).probabilistic_summary(layer, threshold, source)
 
+    @app.get("/verification/probabilistic/explanation")
+    def probabilistic_explanation(
+        layer: Literal["raw", "mbc", "hybrid"] | None = None,
+        threshold: float = Query(25.0, gt=0, le=500),
+        source: Literal["best", "chirps", "arc2", "rfe2", "imerg"] = "best",
+        platform=Depends(dependency),
+    ) -> dict:
+        """One sentence saying what the reliability diagram and ROC curve show, worded by the
+        AI service from computed facts (every number checked), else computed."""
+        from chatbot import skill_note
+
+        summary = ForecastService(platform).probabilistic_summary(layer, threshold, source)
+        return skill_note.explain(summary) or {"text": "", "by": "none"}
+
     @app.get("/forecasts/{forecast_id}/probabilistic")
     def forecast_probabilistic(
         forecast_id: str,

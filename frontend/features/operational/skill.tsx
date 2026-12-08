@@ -546,6 +546,18 @@ function range(interval: [number, number] | null | undefined, digits: number) {
     : undefined;
 }
 
+/** One sentence on what the two curves show: worded by the AI service from computed
+ * scores, every number checked by the service, else computed. */
+function CurvesNote({ path }: { path: string }) {
+  const note = useApi<{ text: string; by: string }>(path);
+  if (!note.data?.text) return null;
+  return (
+    <p className="curves-note" style={{ maxWidth: "none", marginTop: 12 }}>
+      <strong>What the curves say:</strong> {note.data.text}
+    </p>
+  );
+}
+
 /** Reliability diagram and ROC curve of the chance that the week's rainfall exceeds a
  * threshold, from how many of the ensemble's members exceed it. */
 export function ProbabilisticVerification() {
@@ -643,7 +655,7 @@ export function ProbabilisticVerification() {
               <h4 style={{ margin: "0 0 4px" }}>Reliability diagram</h4>
               <Reliability data={data} />
               <p className="muted-line" style={{ maxWidth: "none" }}>
-                Sharpness:
+                How often each chance was given (sharpness):
               </p>
               <Sharpness data={data} />
             </div>
@@ -652,6 +664,9 @@ export function ProbabilisticVerification() {
               <Roc data={data} />
             </div>
           </div>
+          <CurvesNote
+            path={`/verification/probabilistic/explanation?${picked ? `layer=${picked}&` : ""}threshold=${threshold}&source=${source}`}
+          />
           <details style={{ marginTop: 10 }}>
             <summary>The numbers behind the curves</summary>
             <div className="table-wrap">
