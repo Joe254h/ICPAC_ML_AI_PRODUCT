@@ -563,11 +563,11 @@ function SeasonalTable({ seasonal }: { seasonal: Seasonal }) {
 export default function Verification() {
   const runs = useApi<ForecastRun[]>("/forecasts");
   const [refresh, setRefresh] = useState(0);
-  const [includeTest, setIncludeTest] = useState(false);
   /** Another model's verified weeks; empty: the model in use. */
   const [model, setModel] = useState<string | null>(null);
   const seasonal = useApi<Seasonal>(
-    `/verification/seasonal?include_protected=${includeTest}${model ? `&model_id=${encodeURIComponent(model)}` : ""}`,
+    // Live weeks only: the 2022–2024 reforecasts are another cohort, shown in Model evidence.
+    `/verification/seasonal?include_protected=false${model ? `&model_id=${encodeURIComponent(model)}` : ""}`,
   );
   const [actor] = useActor();
   const { operation, running, error, start } = useOperation(() => {
@@ -676,21 +676,6 @@ export default function Verification() {
           title="Seasonal scores"
           subtitle="Pooled over verified weeks, using each week's observation of record"
         >
-          <label
-            style={{
-              display: "inline-flex",
-              gap: 8,
-              alignItems: "center",
-              fontSize: 14,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={includeTest}
-              onChange={(e) => setIncludeTest(e.target.checked)}
-            />
-            Include 2022–2024 test period
-          </label>
           {seasonal.error && (
             <ErrorState message={seasonal.error} retry={seasonal.reload} />
           )}
