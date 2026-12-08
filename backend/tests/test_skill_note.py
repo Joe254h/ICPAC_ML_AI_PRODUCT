@@ -81,8 +81,14 @@ def test_the_explanation_endpoint_answers_without_an_ai_service(env, fast_maps):
         json={"observation": name, "actor": "Joe"},
     )
     note = env.client.get("/verification/probabilistic/explanation?threshold=25").json()
-    assert note["text"].startswith("Over 1 week ") and "ROC area" in note["text"]
+    assert note["text"].startswith("This week the ") and "ROC area" in note["text"]
     assert note["by"] in ("computed", "test", "Claude")
+    # The forecast's own week, under its maps.
+    week = env.client.get(
+        f"/forecasts/{record['forecast_id']}/probabilistic/explanation?threshold=25&source=chirps"
+    ).json()
+    assert week["text"].startswith("This week the ") and "Brier skill" in week["text"]
+    assert env.client.get("/forecasts/unknown/probabilistic/explanation").status_code == 404
 
 
 from backend.tests.test_forecasts import env as env  # noqa: E402,F401

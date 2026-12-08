@@ -78,8 +78,9 @@ def computed(f: dict[str, Any]) -> str:
         if f["brier_skill"] is not None
         else "has no Brier skill yet"
     )
+    opening = "This week" if f["weeks"] == 1 else f"Over {f['weeks']} weeks"
     sentence = (
-        f"Over {f['weeks']} {'week' if f['weeks'] == 1 else 'weeks'} the {f['layer']} chance of more than {f['threshold_mm']} mm "
+        f"{opening} the {f['layer']} chance of more than {f['threshold_mm']} mm "
         f"tells wet places from dry ones {'well' if f['discrimination'] == 'good' else 'fairly' if f['discrimination'] == 'fair' else 'weakly'} "
         f"(ROC area {f['roc_area']:.2f}) and {better}"
     )
