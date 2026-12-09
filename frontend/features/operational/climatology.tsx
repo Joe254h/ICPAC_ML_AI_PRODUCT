@@ -2,10 +2,11 @@
 /** The week's forecast against climatology: what is normal for the forecast's own week
  * (CHIRPS), where the forecast is below, near or above normal, and by how much, region and
  * country. A tab of its own beside Forecast, Countries, Maps and Bulletin. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Card,
   ErrorState,
+  MapFigure,
   Notice,
   PageBanner,
   Skeleton,
@@ -50,7 +51,21 @@ function amounts(row: CountryRow): { normal?: number; forecast?: number } {
 function Body({ detail }: { detail: ForecastDetail }) {
   const anomaly = detail.interpretation.anomaly;
   const category = detail.interpretation.category;
-  const [view, setView] = useState<"normal" | "category">("normal");
+  const [chosen, setView] = useState<"normal" | "category">("normal");
+  // The normal map needs the updated service; an older one cannot draw it, so the page
+  // shows the comparison map instead of an empty frame.
+  const normalUrl = `/api/forecasts/${detail.forecast_id}/map?layer=normal`;
+  const [normalOk, setNormalOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    const probe = new Image();
+    probe.onload = () => setNormalOk(true);
+    probe.onerror = () => setNormalOk(false);
+    probe.src = normalUrl;
+    return () => {
+      probe.onload = probe.onerror = null;
+    };
+  }, [normalUrl]);
+  const view = normalOk === false ? "category" : chosen;
   const available = category?.status === "available";
   const note = useApi<{ text: string; by: string }>(
     available ? `/forecasts/${detail.forecast_id}/normal/explanation` : null,
@@ -134,21 +149,25 @@ function Body({ detail }: { detail: ForecastDetail }) {
             value={view}
             onChange={setView}
             options={[
-              { value: "normal", label: "Normal for this week" },
+              {
+                value: "normal",
+                label: "Normal for this week",
+                disabled: normalOk === false,
+                title: "available once the service is updated",
+              },
               { value: "category", label: "Forecast compared with normal" },
             ]}
           />
         }
       >
         <div className="grid-2" style={{ alignItems: "start" }}>
-          <img
+          <MapFigure
             src={`/api/forecasts/${detail.forecast_id}/map?layer=${view}`}
             alt={
               view === "normal"
                 ? `Map of the normal rainfall for ${week}`
                 : "Map of where next week's rain is expected to be below, near or above normal"
             }
-            style={{ width: "100%", height: "auto" }}
           />
           <div style={{ display: "grid", gap: 16 }}>
             {note.data?.text && (
