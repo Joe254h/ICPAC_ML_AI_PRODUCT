@@ -454,7 +454,7 @@ test("the weekly bulletin shows the correction figures on its page", async ({
   await page.goto("/bulletin");
   await expect(
     page.getByRole("heading", {
-      name: "What the Correction Changed",
+      name: "Why This Forecast Differs from the ECMWF Model",
       exact: true,
     }),
   ).toBeVisible();

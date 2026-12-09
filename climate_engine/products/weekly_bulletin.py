@@ -636,10 +636,10 @@ def correction_chart(inputs: BulletinInputs) -> bytes | None:
     if not rows:
         return None
     layer = primary(inputs)
-    series = [("raw", "Raw ECMWF", "#2A78D6")]
+    series = [("raw", "ECMWF model (uncorrected)", "#2A78D6")]
     if any(r["mbc"] is not None for r in rows):
-        series.append(("mbc", "MBC", "#E0802F"))
-    series.append(("issued", LAYER_WORDS.get(layer, layer), "#1BAF7A"))
+        series.append(("mbc", "After the monthly correction", "#E0802F"))
+    series.append(("issued", f"This forecast ({LAYER_WORDS.get(layer, layer)})", "#1BAF7A"))
     figure = Figure(figsize=(8.0, 4.6), dpi=150)
     FigureCanvasAgg(figure)
     axes = figure.add_subplot(111)
@@ -652,7 +652,9 @@ def correction_chart(inputs: BulletinInputs) -> bytes | None:
     axes.set_xticks(range(len(rows)))
     axes.set_xticklabels(names, rotation=35, ha="right", fontsize=9)
     axes.set_ylabel("Mean Week-2 rainfall (mm)", fontsize=9)
-    axes.set_title(f"What the correction changed, {map_period(inputs)}", fontsize=11)
+    axes.set_title(
+        f"This forecast compared with the ECMWF model, {map_period(inputs)}", fontsize=11
+    )
     axes.spines[["top", "right"]].set_visible(False)
     axes.grid(axis="y", color="#DDDDDD", linewidth=0.6)
     axes.set_axisbelow(True)
@@ -664,44 +666,71 @@ def correction_chart(inputs: BulletinInputs) -> bytes | None:
 
 
 def correction_lines(inputs: BulletinInputs) -> list[tuple[str, str]]:
-    """What the bias correction (and the AI/ML layer) did to the raw ECMWF rainfall: the
-    regional mean before and after, and the member states it changed most."""
+    """Why the issued forecast differs from the ECMWF model, in plain words: which way the
+    model usually errs at this time of year (from the MBC step, which corrects exactly that
+    2005-2021 error), the region's total before and after, the member states it changed
+    most, how much the AI/ML step added, and which figures to use."""
     facts = inputs.interpretation
     layer = primary(inputs)
     means = facts.get("domain_mean_mm") or {}
-    raw, issued = means.get("raw"), means.get(layer)
+    raw, issued, mbc = means.get("raw"), means.get(layer), means.get("mbc")
     if raw is None or issued is None:
         return []
-    change = f"{(issued - raw) / raw * 100:+.0f}%" if raw else f"{issued - raw:+.1f} mm"
+    base = mbc if mbc is not None else issued
+    if abs(base - raw) < 0.05 * max(raw, 1.0):
+        habit = (
+            "In past years (2005–2021) the ECMWF model's Week-2 rain was about right at this "
+            "time of year"
+        )
+    else:
+        habit = (
+            f"In past years (2005–2021) the ECMWF model forecast "
+            f"{'more' if base < raw else 'less'} Week-2 rain than fell at this time of year, "
+            f"so this forecast {'lowers' if base < raw else 'raises'} it"
+        )
+    change = (
+        f"{abs(issued - raw) / raw * 100:.0f}% {'less' if issued < raw else 'more'}"
+        if raw
+        else f"{issued - raw:+.1f} mm"
+    )
     lines = [
         (
-            "Region:",
-            f" raw ECMWF {raw:.1f} mm, {LAYER_WORDS.get(layer, layer)} {issued:.1f} mm ({change}).",
+            "Why it differs:",
+            f" {habit}. Across the region the week's average goes from {raw:.1f} mm "
+            f"(ECMWF model) to {issued:.1f} mm (this forecast), {change}.",
         )
     ]
     rows = [r for r in facts.get("countries", []) if r.get("raw_mean_mm") is not None]
     moved = sorted(rows, key=lambda r: -abs(r["forecast_mean_mm"] - r["raw_mean_mm"]))[:3]
-    for row in moved:
-        delta = row["forecast_mean_mm"] - row["raw_mean_mm"]
-        if abs(delta) >= 0.5:
-            lines.append(
-                (
-                    f"{row['country']}:",
-                    f" {'lowered' if delta < 0 else 'raised'} by {abs(delta):.1f} mm "
-                    f"(raw {row['raw_mean_mm']:.1f} mm).",
-                )
-            )
+    changes = [
+        f"{r['country']} {r['raw_mean_mm']:.1f} → {r['forecast_mean_mm']:.1f} mm"
+        for r in moved
+        if abs(r["forecast_mean_mm"] - r["raw_mean_mm"]) >= 0.5
+    ]
+    if changes:
+        lines.append(
+            ("Largest changes:", " " + "; ".join(changes) + " (ECMWF model → this forecast).")
+        )
     if layer == "hybrid":
         ml = [r for r in rows if r.get("hybrid_minus_mbc_mean_mm") is not None]
         if ml:
             top = max(ml, key=lambda r: abs(r["hybrid_minus_mbc_mean_mm"]))
+            step = top["hybrid_minus_mbc_mean_mm"]
+            size = "small" if abs(step) < 5 else "notable"
             lines.append(
                 (
-                    "AI/ML layer:",
-                    f" its largest change from MBC is in {top['country']} "
-                    f"({top['hybrid_minus_mbc_mean_mm']:+.1f} mm).",
+                    "Machine-learning step:",
+                    f" after the monthly correction, it made {size} changes; the largest is "
+                    f"{abs(step):.1f} mm {'less' if step < 0 else 'more'} in {top['country']}.",
                 )
             )
+    lines.append(
+        (
+            "Which to use:",
+            " the corrected figures of this bulletin; the ECMWF model's are shown only to "
+            "explain the change.",
+        )
+    )
     return lines
 
 
@@ -836,7 +865,7 @@ def sections(inputs: BulletinInputs) -> list[dict[str, Any]]:
         result.append(
             {
                 "key": "correction",
-                "title": "What the Correction Changed",
+                "title": "Why This Forecast Differs from the ECMWF Model",
                 "extra": True,
                 **_paragraphs(correction),
                 "chart": "correction",
