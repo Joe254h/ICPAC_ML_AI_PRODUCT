@@ -36,7 +36,7 @@ from anthropic.types.beta import (
     BetaToolUseBlock,
 )
 
-from backend.app.services.forecasts import ForecastService
+from backend.app.services.forecasts import ForecastService, Unavailable
 from chatbot import attachments, web
 from chatbot.providers import fixed_temperature, output_limit
 from chatbot.tone import TONE_RULES, tone_problems
@@ -398,6 +398,26 @@ TOOLS: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "get_forecast_history",
+        "description": "The whole forecast archive since June 2026, week by week (oldest "
+        "first): for every verified week, the issued forecast's and the raw ECMWF model's "
+        "mean rainfall, the observed mean (CHIRPS, and ARC 2.0, RFE 2.0 and GPM IMERG for the "
+        "region), error (RMSE), bias and correlation, and whether the heavy rain (50 mm or "
+        "more in the week) was caught. For the region or one country. Use it for any question "
+        "across weeks: trends, the best and worst weeks, how often it was too wet or too dry.",
+        "parameters": _schema({"country": COUNTRY_ARG}),
+    },
+    {
+        "name": "get_extremes",
+        "description": "Did a verified week's forecast catch the extreme rain? For each layer: "
+        "the area that got 50 mm and 100 mm or more in the week, the share of it the forecast "
+        "caught (hit rate), its false alarms and frequency bias; rain above the place's own "
+        "90th percentile for the month (2005-2021); the wettest 1% of the area observed "
+        "against forecast; and the member states with heavy rain. For the region or one "
+        "country.",
+        "parameters": _schema({"forecast": FORECAST_ARG, "country": COUNTRY_ARG}),
+    },
+    {
         "name": "list_forecast_weeks",
         "description": "The forecast weeks held: the weekly forecasts (Sunday runs) newest "
         "first, then forecasts of other days' runs; each week's dates, its ECMWF run, which "
@@ -467,6 +487,8 @@ EVIDENCE = {
     "show_map": "Forecast map",
     "search_references": "ICPAC reference documents",
     "list_forecast_weeks": "Forecast weeks",
+    "get_forecast_history": "Forecast archive since June (week by week)",
+    "get_extremes": "Extreme rain: caught or missed",
     "search_wikipedia": "Wikipedia",
     "search_web": "Web search",
     "read_web_page": "Web page",
@@ -1143,6 +1165,80 @@ class ToolBox:
         self.images = [{"url": url, "alt": alt}]
         self.links = [{"label": "Open the forecast", "url": "/forecasts"}]
         return {"shown": alt}
+
+    def _get_forecast_history(self, country: str = "Greater Horn of Africa") -> dict[str, Any]:
+        region = _country_key(country) == "GHA"
+        history = self.forecasts.history(None if region else country)
+        if not history["weeks"]:
+            raise ToolError("No forecast week has been verified yet.")
+        return {
+            **history,
+            "note": "Each row is one week's forecast (Sunday run) against what fell. bias_mm "
+            "is forecast minus observed (positive: too wet). heavy_rain_caught_pct is the share "
+            "of the area that got 50 mm or more which the forecast also gave 50 mm or more. "
+            "Observed datasets differ from each other.",
+        }
+
+    def _get_extremes(
+        self, forecast: str = "current", country: str = "Greater Horn of Africa"
+    ) -> dict[str, Any]:
+        detail = self._detail(forecast)
+        region = _country_key(country) == "GHA"
+        try:
+            ex = self.forecasts.extremes(detail["forecast_id"], None if region else country)
+        except Unavailable as exc:
+            raise ToolError(str(exc)) from None
+
+        def pct(value: float | None) -> int | None:
+            return None if value is None else round(100 * value)
+
+        def plain(t: dict[str, Any]) -> dict[str, Any]:
+            return {
+                "observed_area_pct": t.get("observed_area_pct"),
+                "forecast_area_pct": t.get("forecast_area_pct"),
+                "caught_pct": pct(t.get("hit_rate")),
+                "false_alarm_pct": pct(t.get("false_alarm_ratio")),
+                "frequency_bias": t.get("frequency_bias"),
+            }
+
+        layers = {}
+        for layer, scores in ex["layers"].items():
+            layers[LAYER_NAMES.get(layer, layer)] = {
+                **{
+                    f"at_{name}_mm": plain(t)
+                    for name, t in (scores.get("thresholds") or {}).items()
+                },
+                **(
+                    {"above_local_90th_percentile": plain(scores["above_local_p90"])}
+                    if scores.get("above_local_p90")
+                    else {}
+                ),
+                "wettest_1pct_of_area": {
+                    f"{k}" if k.endswith(("_mm", "_pct")) else k: v
+                    for k, v in (scores.get("wettest") or {}).items()
+                },
+            }
+        return {
+            **self._basics(detail),
+            "area": country,
+            "issued_layer": LAYER_NAMES.get(ex["issued_layer"], ex["issued_layer"]),
+            "verdict_50mm": ex["verdict_50mm"],
+            "verdict_100mm": ex["verdict_100mm"],
+            "layers": layers,
+            "countries_with_50mm": [
+                {
+                    "country": c["country"],
+                    "observed_area_pct": c["observed_area_pct"],
+                    "forecast_area_pct": c["forecast_area_pct"],
+                    "caught_pct": pct(c.get("hit_rate")),
+                }
+                for c in ex.get("countries_50mm") or []
+            ],
+            "note": "Observed by CHIRPS. caught_pct: share of the observed heavy-rain area the "
+            "forecast also had above the threshold; false_alarm_pct: share of the forecast's "
+            "heavy-rain area where it did not happen; frequency_bias above 1: forecast heavy "
+            "rain over a larger area than observed.",
+        }
 
     def _list_forecast_weeks(self) -> dict[str, Any]:
         listed = [r for r in self.forecasts.listing() if r["of_record"]]

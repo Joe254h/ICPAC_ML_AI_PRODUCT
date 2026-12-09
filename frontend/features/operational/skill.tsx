@@ -821,7 +821,7 @@ export function verdict(week: MonitoredWeek): {
   return { word: gap > 0 ? "Too wet" : "Too dry", against: held.name };
 }
 
-type View = "rainfall" | "rmse" | "bias" | "correlation";
+type View = "rainfall" | "rmse" | "bias" | "correlation" | "heavy";
 const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
   {
     value: "rainfall",
@@ -847,6 +847,12 @@ const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
     axis: "r",
     help: "Correlation between the forecast and observed maps: 1 perfect, 0 no relation.",
   },
+  {
+    value: "heavy",
+    label: "Heavy rain caught",
+    axis: "%",
+    help: "Each week: the share of the region that got 50 mm or more (CHIRPS), and the share of that area the forecast also gave 50 mm or more.",
+  },
 ];
 
 /** The model against what fell, week by week since the archive began (a time series):
@@ -855,47 +861,82 @@ const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
 export function ForecastVsObserved() {
   const result = useApi<VerifiedWeek[]>("/verification/weeks");
   const [view, setView] = useState<View>("rainfall");
+  const history = useApi<{
+    weeks: {
+      forecast_id: string;
+      heavy_rain_observed_area_pct?: number | null;
+      heavy_rain_caught_pct?: number | null;
+    }[];
+  }>(view === "heavy" ? "/verification/history" : null);
   const [source, setSource] = useState<Observer>("chirps");
   const weeks = useMemo(() => monitoredWeeks(result.data ?? []), [result.data]);
   const option = useMemo(() => {
-    const scored = view !== "rainfall";
-    const series = scored
-      ? LAYERS.filter((l) => weeks.some((w) => w.scores[source]?.[l])).map(
-          (l) => ({
-            name: SERIES[l].label,
-            type: "line" as const,
-            connectNulls: false,
-            data: weeks.map((w) => {
-              const m = w.scores[source]?.[l];
-              return m
-                ? (m[view as "rmse" | "bias" | "correlation"] ?? null)
-                : null;
-            }),
-            lineStyle: { width: l === "hybrid" ? 3 : 2, color: COLOURS[l] },
-            itemStyle: { color: COLOURS[l] },
-            symbolSize: 7,
-          }),
-        )
-      : [
-          {
-            name: "This forecast",
-            type: "line" as const,
-            connectNulls: false,
-            data: weeks.map((w) => w.forecast),
-            lineStyle: { width: 3, color: COLOURS.hybrid },
-            itemStyle: { color: COLOURS.hybrid },
-            symbolSize: 8,
-          },
-          ...OBSERVERS.map((o) => ({
-            name: o.name,
-            type: "line" as const,
-            connectNulls: false,
-            data: weeks.map((w) => w.observed[o.source] ?? null),
-            lineStyle: { width: 2, color: o.colour, type: o.dash },
-            itemStyle: { color: o.colour },
-            symbolSize: 6,
-          })),
-        ];
+    const heavy = new Map(
+      (history.data?.weeks ?? []).map((w) => [w.forecast_id, w]),
+    );
+    const scored = view !== "rainfall" && view !== "heavy";
+    const series =
+      view === "heavy"
+        ? [
+            {
+              name: "Area that got 50 mm or more",
+              type: "bar" as const,
+              data: weeks.map(
+                (w) =>
+                  heavy.get(w.forecast_id)?.heavy_rain_observed_area_pct ??
+                  null,
+              ),
+              itemStyle: { color: "#9db8d9" },
+            },
+            {
+              name: "Share of it the forecast caught",
+              type: "line" as const,
+              connectNulls: false,
+              data: weeks.map(
+                (w) => heavy.get(w.forecast_id)?.heavy_rain_caught_pct ?? null,
+              ),
+              lineStyle: { width: 3, color: COLOURS.hybrid },
+              itemStyle: { color: COLOURS.hybrid },
+              symbolSize: 8,
+            },
+          ]
+        : scored
+          ? LAYERS.filter((l) => weeks.some((w) => w.scores[source]?.[l])).map(
+              (l) => ({
+                name: SERIES[l].label,
+                type: "line" as const,
+                connectNulls: false,
+                data: weeks.map((w) => {
+                  const m = w.scores[source]?.[l];
+                  return m
+                    ? (m[view as "rmse" | "bias" | "correlation"] ?? null)
+                    : null;
+                }),
+                lineStyle: { width: l === "hybrid" ? 3 : 2, color: COLOURS[l] },
+                itemStyle: { color: COLOURS[l] },
+                symbolSize: 7,
+              }),
+            )
+          : [
+              {
+                name: "This forecast",
+                type: "line" as const,
+                connectNulls: false,
+                data: weeks.map((w) => w.forecast),
+                lineStyle: { width: 3, color: COLOURS.hybrid },
+                itemStyle: { color: COLOURS.hybrid },
+                symbolSize: 8,
+              },
+              ...OBSERVERS.map((o) => ({
+                name: o.name,
+                type: "line" as const,
+                connectNulls: false,
+                data: weeks.map((w) => w.observed[o.source] ?? null),
+                lineStyle: { width: 2, color: o.colour, type: o.dash },
+                itemStyle: { color: o.colour },
+                symbolSize: 6,
+              })),
+            ];
     return {
       ...baseOption,
       grid: { left: 52, right: 20, top: 62, bottom: 34 },
@@ -906,7 +947,9 @@ export function ForecastVsObserved() {
             ? "—"
             : view === "correlation"
               ? num(Number(value), 2)
-              : `${num(Number(value))} mm`,
+              : view === "heavy"
+                ? `${num(Number(value), 1)}%`
+                : `${num(Number(value))} mm`,
       },
       xAxis: {
         type: "category" as const,
@@ -924,7 +967,7 @@ export function ForecastVsObserved() {
       },
       series,
     };
-  }, [weeks, view, source]);
+  }, [weeks, view, source, history.data]);
   const counts = { "Too wet": 0, "About right": 0, "Too dry": 0 };
   for (const w of weeks) {
     const { word } = verdict(w);
@@ -957,7 +1000,7 @@ export function ForecastVsObserved() {
               onChange={setView}
               options={VIEWS}
             />
-            {view !== "rainfall" && (
+            {view !== "rainfall" && view !== "heavy" && (
               <Tabs
                 label="Observed by"
                 value={source}

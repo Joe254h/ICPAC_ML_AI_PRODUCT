@@ -53,6 +53,7 @@ class Climatology:
     last_year: int
     source: str
     checksum: str
+    p90: np.ndarray | None = None  # 90th percentile: the place's own heavy-rain week
 
     @property
     def period(self) -> str:
@@ -112,6 +113,7 @@ def load(path: str | Path, grid: DomainGrid) -> Climatology:
         arrays = {name: np.asarray(data[name], dtype=np.float32) for name in ARRAYS}
         if "official_mask_cells" in data and int(data["official_mask_cells"]) != cells:
             raise ValueError("Climatology was made for another domain mask")
+        p90 = np.asarray(data["p90_mmweek"], dtype=np.float32) if "p90_mmweek" in data else None
         first = int(data["first_year"]) if "first_year" in data else 0
         last = int(data["last_year"]) if "last_year" in data else 0
     for name, values in arrays.items():
@@ -128,6 +130,7 @@ def load(path: str | Path, grid: DomainGrid) -> Climatology:
         last,
         path.name,
         file_checksum(path),
+        p90 if p90 is not None and p90.shape == (12, cells) else None,
     )
 
 

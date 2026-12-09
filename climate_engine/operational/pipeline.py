@@ -248,6 +248,7 @@ def _month_view(
         median=clim.median[:, selected],
         lower=clim.lower[:, selected],
         upper=clim.upper[:, selected],
+        p90=None if clim.p90 is None else clim.p90[:, selected],
     )
 
 
