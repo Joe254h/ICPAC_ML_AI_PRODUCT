@@ -885,6 +885,12 @@ export type ProbabilisticSummary = {
   brier_interval?: [number, number] | null;
   brier_skill?: number | null;
   brier_skill_interval?: [number, number] | null;
+  /** Brier = reliability − resolution + uncertainty (uncertainty: climatology's Brier). */
+  brier_parts?: {
+    reliability: number;
+    resolution: number;
+    uncertainty: number;
+  } | null;
   reliability?: {
     probability: number;
     observed: number | null;

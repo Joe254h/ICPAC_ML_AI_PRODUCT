@@ -87,6 +87,17 @@ def _scores(pooled: np.ndarray) -> dict[str, Any]:
     )
     reference = base_rate * (1 - base_rate) if base_rate is not None else None
     skill = 1 - brier / reference if brier is not None and reference else None
+    # Murphy's decomposition, exact here because the chances take the values k/N:
+    # Brier = reliability - resolution + uncertainty (uncertainty: climatology's Brier).
+    parts = None
+    if cases and base_rate is not None and reference is not None:
+        held = total > 0
+        f, n = np.nan_to_num(frequency), total
+        parts = {
+            "reliability": float((n[held] * (probability[held] - f[held]) ** 2).sum() / cases),
+            "resolution": float((n[held] * (f[held] - base_rate) ** 2).sum() / cases),
+            "uncertainty": float(reference),
+        }
     return {
         "frequency": frequency,
         "hit_rate": hit_rate[1:],
@@ -94,6 +105,7 @@ def _scores(pooled: np.ndarray) -> dict[str, Any]:
         "auc": auc,
         "brier": brier,
         "brier_skill": skill,
+        "brier_parts": parts,
         "base_rate": base_rate,
     }
 
@@ -124,6 +136,7 @@ def summary(weeks: Sequence[Sequence[Sequence[int]]], members: int) -> dict[str,
         "auc": point["auc"],
         "brier": point["brier"],
         "brier_skill": point["brier_skill"],
+        "brier_parts": point["brier_parts"],
         "reliability": [
             {
                 "probability": float(p),

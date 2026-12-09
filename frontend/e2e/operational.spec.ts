@@ -209,6 +209,10 @@ test("past weeks are forecast and verified, and the correlation map appears", as
     roc.getByRole("img", { name: /Reliability diagram/ }),
   ).toBeVisible();
   await expect(roc.getByRole("img", { name: /ROC curve/ })).toBeVisible();
+  // The Brier score, a single number, is shown in its three parts.
+  await expect(
+    roc.getByRole("img", { name: /Brier score in three parts/ }),
+  ).toBeVisible();
   if (process.env.SCREENSHOTS) {
     await means.screenshot({ path: `${process.env.SCREENSHOTS}/means.png` });
     await roc.screenshot({ path: `${process.env.SCREENSHOTS}/roc.png` });
