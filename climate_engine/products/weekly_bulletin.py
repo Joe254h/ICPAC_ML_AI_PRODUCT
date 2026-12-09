@@ -638,7 +638,7 @@ def correction_chart(inputs: BulletinInputs) -> bytes | None:
     layer = primary(inputs)
     series = [("raw", "ECMWF model (uncorrected)", "#2A78D6")]
     if any(r["mbc"] is not None for r in rows):
-        series.append(("mbc", "After the monthly correction", "#E0802F"))
+        series.append(("mbc", "After multiplicative bias correction (MBC)", "#E0802F"))
     series.append(("issued", f"This forecast ({LAYER_WORDS.get(layer, layer)})", "#1BAF7A"))
     figure = Figure(figsize=(8.0, 4.6), dpi=150)
     FigureCanvasAgg(figure)
@@ -720,7 +720,7 @@ def correction_lines(inputs: BulletinInputs) -> list[tuple[str, str]]:
             lines.append(
                 (
                     "Machine-learning step:",
-                    f" after the monthly correction, it made {size} changes; the largest is "
+                    f" after multiplicative bias correction (MBC), it made {size} changes; the largest is "
                     f"{abs(step):.1f} mm {'less' if step < 0 else 'more'} in {top['country']}.",
                 )
             )
@@ -859,18 +859,7 @@ def sections(inputs: BulletinInputs) -> list[dict[str, Any]]:
                 "map_country": focus.country,
             }
         )
-    # Two sections a deterministic, bias-corrected forecast needs: what the correction did,
-    # and how far the ensemble agrees (the first step towards probabilities).
-    if correction := correction_lines(inputs):
-        result.append(
-            {
-                "key": "correction",
-                "title": "Why This Forecast Differs from the ECMWF Model",
-                "extra": True,
-                **_paragraphs(correction),
-                "chart": "correction",
-            }
-        )
+    # How last week went and how far the ensemble agrees (the first step to probabilities).
     if last_week := last_week_lines(inputs):
         result.append(
             {
@@ -1010,6 +999,27 @@ def category_png(inputs: BulletinInputs, country: str | None = None) -> bytes:
         scale=weekly_maps.CATEGORY,
         country=country,
         note=map_note(inputs, facts["method"]["label"]),
+    )
+
+
+def normal_png(inputs: BulletinInputs, country: str | None = None) -> bytes:
+    """What is normal for the forecast's week: the CHIRPS mean Week-2 total of the
+    climatology the forecast was compared with, on the forecast's colour scale. Raises
+    ValueError when the forecast was made without the climatology."""
+    with ncio.open_dataset(inputs.package / "forecast.nc") as dataset:
+        if "climatology_mean" not in dataset:
+            raise ValueError("This forecast was made without the Week-2 climatology")
+        normal = np.array(dataset["climatology_mean"].values, dtype=float)
+        latitude = np.array(dataset.latitude.values, dtype=float)
+        longitude = np.array(dataset.longitude.values, dtype=float)
+    facts = inputs.interpretation
+    period = period_label(facts["valid_start"], facts["valid_end"], "%b")
+    years = (facts.get("anomaly") or {}).get("period") or "CHIRPS"
+    return weekly_maps.render(
+        f"Normal rainfall (mm) for {period}",
+        maps.Field("normal", normal, latitude, longitude),
+        country=country,
+        note=f"CHIRPS mean, {years}",
     )
 
 

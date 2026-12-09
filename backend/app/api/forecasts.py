@@ -376,6 +376,20 @@ def install(app: FastAPI, dependency) -> None:
         detail = ForecastService(platform).get(forecast_id)
         return normal_note.explain(detail) or {"text": "", "by": "none"}
 
+    @app.get("/forecasts/{forecast_id}/maps/explanation")
+    def forecast_maps_explanation(
+        forecast_id: str = ForecastId,
+        country: str | None = Query(None, min_length=4, max_length=40),
+        platform=Depends(dependency),
+    ) -> dict:
+        """One sentence under the rainfall maps for the area (region or a country), worded
+        by the AI service from the forecast's own numbers (every number checked), else
+        computed; empty when the forecast holds none for the area."""
+        from chatbot import maps_note
+
+        detail = ForecastService(platform).get(forecast_id)
+        return maps_note.explain(detail, country) or {"text": "", "by": "none"}
+
     @app.get("/forecasts/{forecast_id}/map")
     def forecast_map(
         forecast_id: str = ForecastId,

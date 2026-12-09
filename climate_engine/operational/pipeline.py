@@ -204,7 +204,8 @@ def country_summary(
     """Per-country statistics over the authoritative country_id (cos-latitude weighted mean).
 
     With the Week-2 climatology, each country's forecast (``layer``) is also compared with
-    normal for the initialisation ``month``: its anomaly and its tercile category shares.
+    normal for its ``month`` (the climatology's row: the valid week of the year, or the
+    initialisation month): its anomaly and its tercile category shares.
     Without it both are reported as unavailable, never synthesised.
     """
     weights = np.cos(np.deg2rad(grid.cell_latitude))
@@ -255,8 +256,9 @@ def _month_view(
 def compare_with_normal(
     dataset: xr.Dataset, grid: DomainGrid, clim: climatology.Climatology, month: int, layer: str
 ) -> dict[str, Any]:
-    """Adds the month's normal and the forecast's tercile category to ``dataset`` and
-    returns the whole domain's comparison (recorded in the provenance)."""
+    """Adds the normal for the forecast's week (``month`` is the climatology's row) and the
+    forecast's tercile category to ``dataset`` and returns the whole domain's comparison
+    (recorded in the provenance)."""
     dims = ("latitude", "longitude")
     values = grid.to_cells(dataset[layer].values).astype(np.float64)
     weights = np.cos(np.deg2rad(grid.cell_latitude))
@@ -266,7 +268,7 @@ def compare_with_normal(
     dataset["climatology_mean"] = (
         dims,
         grid.to_grid(clim.normal(month)).astype(np.float32),
-        {"units": "mm", "long_name": f"Normal Week-2 rainfall (CHIRPS mean, {clim.period})"},
+        {"units": "mm", "long_name": f"Normal rainfall for the week (CHIRPS mean, {clim.period})"},
     )
     dataset["tercile_category"] = (
         dims,
@@ -278,7 +280,8 @@ def compare_with_normal(
             "comment": "missing where no category can be given (dry season) or outside the domain",
         },
     )
-    return {**clim.describe(), "month": month, "layer": layer,
+    when = {"week": month} if clim.basis == climatology.WEEK_BASIS else {"month": month}
+    return {**clim.describe(), **when, "layer": layer,
             "domain": {"anomaly": anomaly, "category": category}}  # fmt: skip
 
 
@@ -474,11 +477,15 @@ def run_forecast(
     except (OSError, ValueError) as exc:  # a wrong or damaged file: the forecast still runs
         clim = None
         notes.append(f"Not compared with normal: the climatology could not be used ({exc})")
-    month = int(result.metadata["mbc_month"])
     layer = str(provenance.get("primary_layer") or ("hybrid" if "hybrid" in dataset else "mbc"))
     if clim is not None and layer in dataset.data_vars:
-        provenance["climatology"] = compare_with_normal(dataset, grid, clim, month, layer)
-        rows = country_summary(dataset, grid, clim, month, layer)
+        # The normal for the forecast's own valid week (standard normal), or, with the
+        # earlier artifact, for its initialisation month.
+        slot = clim.slot_for(initialization, start.date())
+        if clim.basis == climatology.MONTH_BASIS:
+            slot = int(result.metadata["mbc_month"])
+        provenance["climatology"] = compare_with_normal(dataset, grid, clim, slot, layer)
+        rows = country_summary(dataset, grid, clim, slot, layer)
     else:
         provenance["climatology"] = None
         rows = country_summary(dataset, grid)

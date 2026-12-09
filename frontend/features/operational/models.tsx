@@ -354,7 +354,7 @@ function ModelCard({
           [
             "Method",
             model.policy === "mbc_only"
-              ? "Monthly multiplicative bias correction (MBC) of the ECMWF ensemble mean, without the AI/ML correction"
+              ? "Multiplicative bias correction (MBC) of the ECMWF ensemble mean, without the AI/ML correction"
               : model.family === "hybrid7_pc17"
                 ? "CatBoost residual correction of MBC from 24 inputs: ensemble rainfall, location, season, MBC and 17 atmospheric components"
                 : `${NAMES[model.family ?? ""] ?? model.family ?? ""} ${NAMES[model.algorithm ?? ""] ?? model.algorithm ?? ""} residual correction on the ${model.baseline ?? "MBC"} baseline`,
@@ -717,7 +717,7 @@ function UploadModel({ changed }: { changed: () => void }) {
         </Notice>
       )}
       <p className="card-note">
-        The bundle is the kind the refit is: monthly bias correction plus
+        The bundle is the kind the refit is: multiplicative bias correction (MBC) plus
         CatBoost on the 24 inputs, exported by the training pipeline. A model of
         another kind (a neural network, a different set of inputs) needs its own
         loader first; until then its weekly forecasts can be uploaded in the

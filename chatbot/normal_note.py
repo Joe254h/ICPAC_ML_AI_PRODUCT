@@ -24,7 +24,8 @@ SYSTEM = (
     "next week's rainfall compares with what is normal for this time of year. Write at most "
     "two plain sentences, at most 60 words in all: say where rain is expected to be above "
     "normal, where below normal, and that the areas marked often dry usually get little or no "
-    "rain at this time of year. Use only the countries and numbers given, written as given. "
+    "rain in this week of the year. Name the week by its dates (forecast_week), never by a "
+    "different month. Use only the countries and numbers given, written as given. "
     "Return the sentences only.\n\n" + TONE_RULES
 )
 
@@ -51,9 +52,17 @@ def facts(detail: dict[str, Any]) -> dict[str, Any] | None:
                           "percent_of_normal": a.get("percent_of_normal")})  # fmt: skip
     normal = float(anomaly["normal_mm"])
     month = int(anomaly.get("month") or 0)
+    week = _week(detail)
     return {
         "normal_period": anomaly.get("period"),
-        "forecast_month": MONTHS[month - 1] if 1 <= month <= 12 else None,
+        # The week the forecast is for; the normal is that week's, or (earlier climatology)
+        # that of the month the forecast was issued in.
+        "forecast_week": week,
+        "normal_for": (
+            f"the week of {week}"
+            if anomaly.get("basis") == "valid_week" or not 1 <= month <= 12
+            else f"forecasts issued in {MONTHS[month - 1]}"
+        ),
         "region_forecast_mm": round(normal + float(anomaly["anomaly_mm"]), 1),
         "region_normal_mm": round(normal, 1),
         "region_percent_of_normal": anomaly.get("percent_of_normal"),
@@ -70,6 +79,20 @@ def facts(detail: dict[str, Any]) -> dict[str, Any] | None:
 
 def _list(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _week(detail: dict[str, Any]) -> str | None:
+    """'6–12 December' from the forecast's valid dates."""
+    from datetime import date
+
+    try:
+        start = date.fromisoformat(str(detail.get("valid_start"))[:10])
+        end = date.fromisoformat(str(detail.get("valid_end"))[:10])
+    except ValueError:
+        return None
+    if start.month == end.month:
+        return f"{start.day}–{end.day} {MONTHS[end.month - 1]}"
+    return f"{start.day} {MONTHS[start.month - 1]} – {end.day} {MONTHS[end.month - 1]}"
 
 
 def computed(f: dict[str, Any]) -> str:

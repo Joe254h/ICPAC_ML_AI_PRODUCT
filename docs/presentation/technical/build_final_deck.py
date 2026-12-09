@@ -322,6 +322,35 @@ def fig_pca() -> Path:
     return _save(fig, "pca_explained.png")
 
 
+def fig_learners() -> Path:
+    """RMSE of the four learners alone and of CatBoost on top of MBC (537 cases, full year;
+    the deck's own comparison table)."""
+    rows = [
+        ("Raw ECMWF", 17.21, RAW),
+        ("Random forest", 15.67, "#9AA59F"),
+        ("XGBoost", 15.51, "#9AA59F"),
+        ("LightGBM", 15.48, "#9AA59F"),
+        ("CatBoost", 15.43, "#5E8F75"),
+        ("MBC", 15.29, MBC),
+        ("MBC + CatBoost", 14.99, HYB),
+    ]
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    y = np.arange(len(rows))
+    ax.barh(y, [r[1] for r in rows], color=[r[2] for r in rows], height=0.62)
+    for yi, (_, v, _) in zip(y, rows):
+        ax.text(v + 0.03, yi, f"{v:.2f}", va="center", fontsize=10.5, color=INK)
+    ax.set_yticks(y, [r[0] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlim(14.5, 17.6)
+    ax.set_xlabel("RMSE, mm/week (lower is better), 537 forecasts")
+    ax.axhspan(0.5, 4.5, color="#F2F4F3", zorder=0)
+    ax.text(17.55, 2.5, "learners on\ntheir own", ha="right", va="center", fontsize=9.5, color=GREY)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    return _save(fig, "learners.png")
+
+
 # ------------------------------------------------------------------ slides
 def slide_tests(D) -> object:
     s = D.new("Every test, in the order it was run, and what it showed", "05 · TEST REGISTER")
@@ -390,6 +419,34 @@ def slide_tests(D) -> object:
     D.notes(s, "Fourteen tests in the order they were run. The independent test is 2022–2024: "
                 "the refit never saw those years. Numbers: GLOBAL_METRICS.csv, "
                 "paired_month_block_bootstrap.csv, event_contingency_scores.csv, earlier slides.")  # fmt: skip
+    return s
+
+
+def slide_why_catboost(D, path: Path) -> object:
+    s = D.new("Why CatBoost, and not random forest, XGBoost or LightGBM", "04 · MODEL CHOICE")
+    D.picture(s, path, 0.45, 1.45, w=6.6)
+    rows = [
+        ["Head to head, 24 inputs, LOYO targets", "2020–21", "2022–24 test"],
+        ["MBC alone", "14.374", "15.416"],
+        ["MBC + CatBoost", "14.280", "15.204"],
+        ["MBC + LightGBM", "14.383", "15.238"],
+    ]
+    add_table(s, 7.3, 1.5, 5.55, rows, [3.15, 1.1, 1.3], font=11.5)
+    D.callout(s, 7.3, 3.15, 5.55, 3.7, "Why CatBoost won", [
+        "Lowest error alone and on top of MBC; beat LightGBM on both periods",
+        "Symmetric trees: same question across a level, so less overfitting and fast on 205,999 cells",
+        "Ordered boosting: does not learn from its own errors, which suits noisy residuals",
+        "Good with defaults: each run on 647 M rows takes hours, so little tuning",
+    ])  # fmt: skip
+    text(s, 0.5, 6.15, 6.6, 0.75, "Honest caveat: the learners differ by under 0.25 mm/week. "
+         "The big step is building on MBC (15.43 alone → 14.99 on MBC), not the choice of tree "
+         "library. Random forest had a slightly lower MAE in one validation (6.94 vs 6.97).",
+         size=11, colour=GREY)  # fmt: skip
+    D.notes(s, "Chart: the full-year comparison of 537 forecasts (slide 'Full-year model "
+               "comparison'). Table: foundational_validation_independent_comparison.csv "
+               "(pre-refit, fitted 2005-2019). Random forest and XGBoost were dropped after the "
+               "full-year comparison, so only LightGBM went to the head-to-head test. CatBoost "
+               "settings: 300 trees, depth 6, learning rate 0.05, l2 8, RMSE loss.")  # fmt: skip
     return s
 
 
@@ -743,9 +800,11 @@ def build(deck_in: Path, deck_out: Path) -> list[str]:
         "water": fig_waterfall(),
         "bias": fig_intensity_bias(),
         "pca": fig_pca(),
+        "learners": fig_learners(),
     }
     log = []
     plan = [
+        (lambda: slide_why_catboost(D, figs["learners"]), "Full-year model comparison"),
         (lambda: slide_tests(D), "Leave-one-year-out (LOYO)"),
         (lambda: slide_waterfall(D, figs["water"]), "12% lower error"),
         (lambda: slide_fail_succeed(D, figs["bars"]), "Where the model helps most"),

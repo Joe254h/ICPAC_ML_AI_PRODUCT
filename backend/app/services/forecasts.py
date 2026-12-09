@@ -725,8 +725,8 @@ class ForecastService:
         """Rainfall layers in the weekly bulletin's layout by default; the residual, and any
         layer with style="package", as the image frozen in the package; "category", the
         forecast compared with normal."""
-        if layer == "category":
-            return self.category_png(forecast_id, country)
+        if layer in ("category", "normal"):
+            return self.category_png(forecast_id, country, layer)
         if layer not in packages.MAP_LAYERS:
             raise ValueError(f"Map layers: {', '.join(packages.MAP_LAYERS)}")
         self.repo.get(KIND, forecast_id)
@@ -762,8 +762,11 @@ class ForecastService:
                 partial.unlink(missing_ok=True)
         return path.read_bytes()
 
-    def category_png(self, forecast_id: str, country: str | None = None) -> bytes:
-        """The forecast against the 2005-2021 Week-2 climatology, as a map (cached)."""
+    def category_png(
+        self, forecast_id: str, country: str | None = None, layer: str = "category"
+    ) -> bytes:
+        """The forecast against its climatology ("category"), or the normal itself for the
+        forecast's week ("normal"), as a map (cached)."""
         self.repo.get(KIND, forecast_id)
         if country is not None and country not in {
             c.name for c in maps.load_boundaries(maps.BOUNDARIES)
@@ -772,10 +775,11 @@ class ForecastService:
         inputs = BulletinInputs.from_package(self.directory(forecast_id))
         cache = package_root().parent / "map-previews" / forecast_id
         cache.mkdir(parents=True, exist_ok=True)
-        path = cache / f"icpac-category-v1-{country or 'region'}.png"
+        path = cache / f"icpac-{layer}-v1-{country or 'region'}.png"
         if not path.exists():
             try:
-                png = weekly.category_png(inputs, country)
+                draw = weekly.normal_png if layer == "normal" else weekly.category_png
+                png = draw(inputs, country)
             except ValueError as exc:
                 raise Unavailable(str(exc)) from None
             path.write_bytes(png)

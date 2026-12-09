@@ -26,6 +26,12 @@ def test_a_reliable_ensemble_scores_well_and_a_useless_one_does_not():
     reliable = probabilistic.summary([week(10, rng, 1.0) for _ in range(8)], 10)
     assert reliable["weeks"] == 8 and reliable["auc"] > 0.75
     assert reliable["brier_skill"] > 0.1
+    # Brier = reliability - resolution + uncertainty, exactly; the skill is their balance.
+    parts = reliable["brier_parts"]
+    total = parts["reliability"] - parts["resolution"] + parts["uncertainty"]
+    assert abs(total - reliable["brier"]) < 1e-9
+    skill = (parts["resolution"] - parts["reliability"]) / parts["uncertainty"]
+    assert abs(skill - reliable["brier_skill"]) < 1e-9
     for row in reliable["reliability"]:
         assert abs(row["observed"] - row["probability"]) < 0.06
         assert row["interval"][0] <= row["observed"] <= row["interval"][1]

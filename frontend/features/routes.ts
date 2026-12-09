@@ -12,6 +12,7 @@ export type PageKey =
   | "countries"
   | "verification"
   | "performance"
+  | "climatology"
   | "evidence"
   | "monitoring"
   | "models"
@@ -116,6 +117,12 @@ export const ROUTES: Route[] = [
     menu: "Forecasts",
     page: "maps",
     param: "rainfall",
+  },
+  {
+    path: "forecasts/climatology",
+    title: "Climatology",
+    menu: "Forecasts",
+    page: "climatology",
   },
   {
     path: "forecasts/archive",

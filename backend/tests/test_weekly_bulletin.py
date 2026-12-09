@@ -501,12 +501,9 @@ def test_last_week_maps_and_the_correction_chart_go_under_their_sections(inputs,
     result = WordTemplateGenerator().render_bytes(inputs, figures=held)
     with zipfile.ZipFile(io.BytesIO(result)) as output:
         added = [n for n in output.namelist() if n.startswith("word/media/figure")]
-        assert len(added) == 4  # the chart and three maps
+        assert len(added) == 3  # last week's three maps
         rels = output.read("word/_rels/document.xml.rels").decode()
         assert all(name.removeprefix("word/") in rels for name in added)
     found = section_figures(result)
     assert [c for c, _ in found["last_week"]] == [f["caption"] for f in figures]
-    assert [c for c, _ in found["correction"]] == [""]
-    # A draft made before the chart existed reproduces without it.
-    plain = WordTemplateGenerator().render_bytes(inputs, charts=False)
-    assert "correction" not in section_figures(plain)
+    assert "correction" not in found

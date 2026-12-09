@@ -400,6 +400,68 @@ export function Reliability({ data }: { data: ProbabilisticSummary }) {
   );
 }
 
+/** The Brier score in its three parts (Murphy): climatology's score (uncertainty), less
+ * what the chances separate (resolution), plus how far they are from what happened
+ * (reliability). The skill score is (resolution − reliability) ÷ uncertainty. */
+function BrierParts({ data }: { data: ProbabilisticSummary }) {
+  const parts = data.brier_parts;
+  const option = useMemo(() => {
+    if (!parts) return null;
+    const rows: [string, number, string][] = [
+      ["Climatology's score", parts.uncertainty, "#9aa59f"],
+      ["− Resolution (wet told from dry)", -parts.resolution, COLOURS.hybrid],
+      ["+ Reliability (chances off)", parts.reliability, "#c0392b"],
+      [
+        "= Brier score",
+        data.brier ?? parts.uncertainty - parts.resolution + parts.reliability,
+        INK,
+      ],
+    ];
+    return {
+      ...baseOption,
+      legend: { show: false },
+      grid: { left: 210, right: 40, top: 10, bottom: 26 },
+      tooltip: {
+        trigger: "axis" as const,
+        valueFormatter: (value: unknown) => num(Math.abs(Number(value)), 3),
+      },
+      xAxis: {
+        type: "value" as const,
+        axisLabel: { color: AXIS },
+        splitLine: { lineStyle: { color: GRID } },
+      },
+      yAxis: {
+        type: "category" as const,
+        inverse: true,
+        data: rows.map((r) => r[0]),
+        axisLabel: { color: INK },
+        axisTick: { show: false },
+      },
+      series: [
+        {
+          type: "bar" as const,
+          barMaxWidth: 22,
+          data: rows.map(([, v, c]) => ({ value: v, itemStyle: { color: c } })),
+          label: {
+            show: true,
+            position: "right" as const,
+            formatter: (p: { value?: unknown }) =>
+              num(Math.abs(Number(p.value)), 3),
+          },
+        },
+      ],
+    };
+  }, [parts, data.brier]);
+  if (!option) return null;
+  return (
+    <Chart
+      option={option}
+      height={170}
+      label="The Brier score in three parts: climatology's score, resolution and reliability"
+    />
+  );
+}
+
 function Sharpness({ data }: { data: ProbabilisticSummary }) {
   const colour = COLOURS[data.layer];
   const option = useMemo(() => {
@@ -671,10 +733,16 @@ export function ProbabilisticVerification() {
               hint="1 is perfect, 0.5 no skill"
             />
             <Stat
+              label="Brier score"
+              value={num(data.brier, 3)}
+              interval={range(data.brier_interval, 3)}
+              hint="Average squared error of the chances: 0 is perfect"
+            />
+            <Stat
               label="Brier skill score"
               value={num(data.brier_skill, 2)}
               interval={range(data.brier_skill_interval, 2)}
-              hint="Above 0: better than climatology"
+              hint="Against climatology's chances: above 0 is better, 1 perfect"
             />
             <Stat
               label="Observed frequency"
@@ -710,6 +778,22 @@ export function ProbabilisticVerification() {
               <Roc data={data} />
             </div>
           </div>
+          {data.brier_parts && (
+            <div style={{ marginTop: 14 }}>
+              <h4 style={{ margin: "0 0 4px" }}>
+                Where the Brier score comes from
+              </h4>
+              <BrierParts data={data} />
+              <p className="muted-line" style={{ maxWidth: "none" }}>
+                The Brier score is a single number, not a curve: the average of
+                (chance − what happened)² over every cell and week. It starts
+                from what always forecasting the usual frequency would score,
+                drops by how well the chances tell wet cells from dry ones, and
+                rises by how far the chances are from what actually happened
+                (the gap from the diagonal in the reliability diagram).
+              </p>
+            </div>
+          )}
           <CurvesNote
             data={data}
             path={`/verification/probabilistic/explanation?${picked ? `layer=${picked}&` : ""}threshold=${threshold}&source=${source}`}

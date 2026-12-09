@@ -8,7 +8,7 @@ import { Card, PageBanner } from "@/components/ui";
 const STEPS = [
   [
     "Forecast",
-    "Each week the ECMWF ensemble is downloaded and its Week-2 rainfall (days 8–14) is corrected with a monthly bias correction (MBC) and a CatBoost machine-learning model trained on ECMWF reforecasts, 2005–2021.",
+    "Each week the ECMWF ensemble is downloaded and its Week-2 rainfall (days 8–14) is corrected with multiplicative bias correction (MBC) and a CatBoost machine-learning model trained on ECMWF reforecasts, 2005–2021.",
   ],
   [
     "Verify",

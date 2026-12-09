@@ -116,6 +116,7 @@ function OtherObservations({
             <thead>
               <tr>
                 <th>Observation</th>
+                <th className="num">Forecast mean</th>
                 <th className="num">Observed mean</th>
                 <th className="num">MAE</th>
                 <th className="num">RMSE</th>
@@ -129,6 +130,9 @@ function OtherObservations({
                   <td className="strong">{row.name}</td>
                   {row.metrics ? (
                     <>
+                      <td className="num strong">
+                        {num(row.metrics.forecast_mean, 1)} mm
+                      </td>
                       <td className="num">
                         {num(row.metrics.observed_mean, 1)} mm
                       </td>
@@ -138,7 +142,7 @@ function OtherObservations({
                       <td className="num">{num(row.metrics.correlation, 3)}</td>
                     </>
                   ) : (
-                    <td colSpan={5} style={{ color: "var(--muted)" }}>
+                    <td colSpan={6} style={{ color: "var(--muted)" }}>
                       {row.reason}
                     </td>
                   )}

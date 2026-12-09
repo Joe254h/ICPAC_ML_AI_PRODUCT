@@ -209,6 +209,10 @@ test("past weeks are forecast and verified, and the correlation map appears", as
     roc.getByRole("img", { name: /Reliability diagram/ }),
   ).toBeVisible();
   await expect(roc.getByRole("img", { name: /ROC curve/ })).toBeVisible();
+  // The Brier score, a single number, is shown in its three parts.
+  await expect(
+    roc.getByRole("img", { name: /Brier score in three parts/ }),
+  ).toBeVisible();
   if (process.env.SCREENSHOTS) {
     await means.screenshot({ path: `${process.env.SCREENSHOTS}/means.png` });
     await roc.screenshot({ path: `${process.env.SCREENSHOTS}/roc.png` });
@@ -451,19 +455,18 @@ test("system status reports the downloaded input and the issued forecast", async
   await expect(row("Bulletin email")).toContainText("Healthy");
 });
 
-test("the weekly bulletin shows the correction figures on its page", async ({
+test("the weekly bulletin shows how last week went, not the correction", async ({
   page,
 }) => {
   await page.goto("/bulletin");
   await expect(
-    page.getByRole("heading", {
-      name: "Why This Forecast Differs from the ECMWF Model",
-      exact: true,
-    }),
+    page.getByRole("heading", { name: "How Last Week's Forecast Did" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/In past years \(2005–2021\) the ECMWF model/),
-  ).toBeVisible();
+    page.getByRole("heading", {
+      name: "Why This Forecast Differs from the ECMWF Model",
+    }),
+  ).toHaveCount(0);
   // The past weeks verified above: the bulletin says how the latest of them was forecast.
   await expect(
     page.getByRole("heading", {
@@ -494,4 +497,39 @@ test("a link to a forecast no longer held says so and opens the latest", async (
   await expect(page.getByText("This forecast is no longer held")).toHaveCount(
     0,
   );
+});
+
+test("the climatology tab shows the normal for the week and each country against it", async ({
+  page,
+}) => {
+  await page.goto("/forecasts");
+  await page
+    .locator(".product-bar")
+    .getByRole("link", { name: "Climatology" })
+    .click();
+  await expect(page).toHaveURL(/\/forecasts\/climatology/);
+  await expect(
+    page.getByRole("heading", { name: "Climatology", level: 1 }),
+  ).toBeVisible();
+  const table = page.locator(".card").filter({
+    has: page.getByRole("heading", { name: "Each country against normal" }),
+  });
+  await expect(table.locator("tbody tr")).toHaveCount(11);
+  const map = page.getByRole("combobox", { name: "Map" });
+  await expect(
+    page.getByRole("img", { name: /normal rainfall for/ }),
+  ).toBeVisible();
+  await map.selectOption({ label: "Forecast compared with normal" });
+  await expect(
+    page.getByRole("img", { name: /below, near or above normal/ }),
+  ).toBeVisible();
+});
+
+test("the rainfall maps carry one line for the area chosen", async ({
+  page,
+}) => {
+  await page.goto("/maps/rainfall");
+  await expect(page.locator(".maps-line")).toContainText("Over Eastern Africa");
+  await page.getByLabel("Area").selectOption("Kenya");
+  await expect(page.locator(".maps-line")).toContainText("Over Kenya");
 });

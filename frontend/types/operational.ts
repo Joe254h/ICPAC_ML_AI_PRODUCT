@@ -176,6 +176,10 @@ export type Anomaly = {
   reason?: string;
   missing_dependency?: string;
   layer?: Variant;
+  /** Which normal: the forecast's valid week of the year, or (earlier climatology) the
+   * month the forecast was issued in. */
+  basis?: "valid_week" | "initialization_month";
+  week?: number;
   month?: number;
   period?: string;
   normal_mm?: number;
@@ -881,6 +885,12 @@ export type ProbabilisticSummary = {
   brier_interval?: [number, number] | null;
   brier_skill?: number | null;
   brier_skill_interval?: [number, number] | null;
+  /** Brier = reliability − resolution + uncertainty (uncertainty: climatology's Brier). */
+  brier_parts?: {
+    reliability: number;
+    resolution: number;
+    uncertainty: number;
+  } | null;
   reliability?: {
     probability: number;
     observed: number | null;
