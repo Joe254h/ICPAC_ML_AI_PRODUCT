@@ -95,4 +95,4 @@ def test_the_scheduler_keeps_every_week_since_the_chosen_date(monkeypatch):
     monkeypatch.setenv("AUTOMATION_ARCHIVE_SINCE", "2026-08-02")
     assert archive_weeks(date(2026, 11, 22)) == 17  # 2 Aug to 22 Nov, both Sundays
     monkeypatch.setenv("AUTOMATION_ARCHIVE_SINCE", "2025-01-05")
-    assert archive_weeks(date(2026, 11, 22)) == 26
+    assert archive_weeks(date(2026, 11, 22)) == 52

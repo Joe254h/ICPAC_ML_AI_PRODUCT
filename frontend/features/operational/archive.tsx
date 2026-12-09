@@ -24,6 +24,7 @@ import type {
   UpcomingForecast,
 } from "@/types/operational";
 import { OBSERVED_ANCHOR } from "@/features/operational/observed";
+import { ForecastVsObserved } from "@/features/operational/skill";
 import {
   NoForecast,
   VerificationState,
@@ -34,7 +35,16 @@ import {
 } from "@/features/operational/shared";
 
 /** Weeks shown before "Show all". */
-const WEEKS = 12;
+/** The archive starts with the first Sunday run of June 2026 (the scheduler's
+ * AUTOMATION_ARCHIVE_SINCE on the API) and keeps every week since, up to a year. */
+const ARCHIVE_SINCE = "2026-06-07";
+const WEEKS = Math.min(
+  52,
+  Math.max(
+    12,
+    Math.floor((Date.now() - Date.parse(ARCHIVE_SINCE)) / (7 * 86_400_000)) + 1,
+  ),
+);
 
 type Group = { main: ForecastRun; earlier: ForecastRun[] };
 
@@ -210,7 +220,7 @@ export default function Archive() {
   const startAgain = () => {
     if (
       window.confirm(
-        "Start the archive again?\n\nEvery forecast now in the archive is taken out of it (a bulletin that cites one still opens). Then the last 12 Sunday runs are forecast again with the model in use, and each week that has ended is verified against CHIRPS and compared with ARC 2.0, RFE 2.0 and GPM IMERG. This takes a few minutes a week.",
+        "Start the archive again?\n\nEvery forecast now in the archive is taken out of it (a bulletin that cites one still opens). Then every Sunday run since 7 June 2026 is forecast again with the model in use, and each week that has ended is verified against CHIRPS and compared with ARC 2.0, RFE 2.0 and GPM IMERG. This takes a few minutes a week.",
       )
     )
       task.start("restart_archive", actor || "Forecaster", { weeks: WEEKS });
@@ -242,21 +252,21 @@ export default function Archive() {
                       weeks: WEEKS,
                     })
                   }
-                  title="Forecast each of the last twelve Sunday runs the model in use has not forecast yet, verifying each week that has ended"
+                  title="Forecast each Sunday run since 7 June 2026 the model in use has not forecast yet, verifying each week that has ended"
                 >
                   <RefreshCw
                     size={17}
                     className={task.running && !restarting ? "spin" : ""}
                   />
                   {task.running && !restarting
-                    ? "Filling the last 12 weeks…"
-                    : "Fill the last 12 weeks"}
+                    ? "Filling every week since 7 June…"
+                    : "Fill every week since 7 June"}
                 </Button>
                 <Button
                   variant="outline"
                   disabled={task.running}
                   onClick={startAgain}
-                  title="Take every forecast out of the archive, then forecast and verify the last twelve Sunday runs again"
+                  title="Take every forecast out of the archive, then forecast and verify every Sunday run since 7 June 2026 again"
                 >
                   <RotateCcw
                     size={17}
@@ -286,9 +296,10 @@ export default function Archive() {
         {runs.data && runs.data.length > 0 && !weekly.length && (
           <Notice tone="amber" title="No weekly forecast yet">
             No forecast has been made from a Sunday&apos;s ECMWF run yet. Fill
-            the last 12 weeks, or wait for Sunday&apos;s run.
+            every week since 7 June, or wait for Sunday&apos;s run.
           </Notice>
         )}
+        <ForecastVsObserved />
         {weekly.length > 0 && (
           <Card
             title={`Weekly forecasts · ${shown.length} of ${weekly.length} week${weekly.length === 1 ? "" : "s"}`}

@@ -59,8 +59,8 @@ def scheduler_settings() -> dict:
 
 
 #: Weeks the scheduler keeps forecast: 12, or every week since AUTOMATION_ARCHIVE_SINCE (a
-#: date, e.g. 2026-08-02), up to 26.
-ARCHIVE_WEEKS, MAX_ARCHIVE_WEEKS = 12, 26
+#: date, e.g. 2026-06-07), up to a year.
+ARCHIVE_WEEKS, MAX_ARCHIVE_WEEKS = 12, 52
 
 
 def archive_weeks(sunday: date) -> int:

@@ -458,7 +458,9 @@ test("the weekly bulletin shows the correction figures on its page", async ({
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText(/Region: raw ECMWF/)).toBeVisible();
+  await expect(
+    page.getByText(/In past years \(2005–2021\) the ECMWF model/),
+  ).toBeVisible();
   // The past weeks verified above: the bulletin says how the latest of them was forecast.
   await expect(
     page.getByRole("heading", {

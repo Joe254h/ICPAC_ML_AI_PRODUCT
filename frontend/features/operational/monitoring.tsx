@@ -1,6 +1,7 @@
 "use client";
 /** Rainfall monitoring: observed rainfall of the latest dekad from CHIRPS, TAMSAT, ARC 2.0,
  * RFE 2.0 or GPM IMERG, by country. */
+import { ForecastVsObserved } from "@/features/operational/skill";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -513,6 +514,7 @@ export default function Monitoring() {
             estimates={estimates.data}
           />
         )}
+        <ForecastVsObserved />
       </div>
     </div>
   );

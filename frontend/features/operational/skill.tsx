@@ -5,10 +5,12 @@
 import { useMemo, useState } from "react";
 import type * as echarts from "echarts";
 import Chart from "@/components/chart";
-import { Disclosure, Notice, Skeleton } from "@/components/ui";
+import { Card, Disclosure, Notice, Skeleton, Tabs } from "@/components/ui";
 import { SERIES, day, num, signed } from "@/lib/format";
 import { useApi } from "@/services/hooks";
 import type {
+  Metrics,
+  VerifiedWeek,
   MeanInterval,
   ProbabilisticSummary,
   Variant,
@@ -741,5 +743,289 @@ export function ProbabilisticVerification() {
         </>
       )}
     </Disclosure>
+  );
+}
+
+/** The four observation estimates the service compares each week with. */
+const OBSERVERS = [
+  { source: "chirps", name: "CHIRPS", colour: INK, dash: "solid" },
+  { source: "arc2", name: "ARC 2.0", colour: "#8a5a2b", dash: "dashed" },
+  { source: "rfe2", name: "RFE 2.0", colour: "#7d848b", dash: "dashed" },
+  { source: "imerg", name: "GPM IMERG", colour: "#6f4aa8", dash: "dotted" },
+] as const;
+type Observer = (typeof OBSERVERS)[number]["source"];
+
+/** A week's scores of each layer against one estimate (CHIRPS, or a compared one). */
+export function scoresAgainst(
+  week: VerifiedWeek,
+  source: Observer,
+): Partial<Record<Variant, Metrics>> {
+  if (source === "chirps") return week.chirps ?? {};
+  return week.references?.find((r) => r.source === source)?.domain ?? {};
+}
+
+export type MonitoredWeek = {
+  forecast_id: string;
+  valid_start: string;
+  layer: Variant;
+  forecast: number | null;
+  observed: Partial<Record<Observer, number>>;
+  scores: Partial<Record<Observer, Partial<Record<Variant, Metrics>>>>;
+};
+
+/** Each verified week, oldest first: the issued forecast (the region's mean), each
+ * estimate's observed mean, and the layers' scores against each estimate. */
+export function monitoredWeeks(weeks: VerifiedWeek[]): MonitoredWeek[] {
+  return [...weeks]
+    .sort((a, b) => a.valid_start.localeCompare(b.valid_start))
+    .map((week) => {
+      const scores: MonitoredWeek["scores"] = {};
+      const observed: MonitoredWeek["observed"] = {};
+      for (const o of OBSERVERS) {
+        const domain = scoresAgainst(week, o.source);
+        if (Object.keys(domain).length) {
+          scores[o.source] = domain;
+          const any = Object.values(domain).find(
+            (m) => m?.observed_mean != null,
+          );
+          if (any) observed[o.source] = any.observed_mean;
+        }
+      }
+      const layer: Variant =
+        week.primary_layer ??
+        (Object.values(scores).some((d) => d?.hybrid) ? "hybrid" : "mbc");
+      const held = Object.values(scores).find((d) => d?.[layer]);
+      return {
+        forecast_id: week.forecast_id,
+        valid_start: week.valid_start,
+        layer,
+        forecast: held?.[layer]?.forecast_mean ?? null,
+        observed,
+        scores,
+      };
+    });
+}
+
+/** Too wet, about right or too dry against CHIRPS (else the first estimate held): about
+ * right within 20% of the observed amount, or 1 mm where little fell. */
+export function verdict(week: MonitoredWeek): {
+  word: "Too wet" | "About right" | "Too dry" | "—";
+  against?: string;
+} {
+  const held = OBSERVERS.find((o) => week.observed[o.source] != null);
+  if (!held || week.forecast == null) return { word: "—" };
+  const observed = week.observed[held.source] as number;
+  const gap = week.forecast - observed;
+  if (Math.abs(gap) <= Math.max(1, 0.2 * observed))
+    return { word: "About right", against: held.name };
+  return { word: gap > 0 ? "Too wet" : "Too dry", against: held.name };
+}
+
+type View = "rainfall" | "rmse" | "bias" | "correlation";
+const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
+  {
+    value: "rainfall",
+    label: "Rainfall",
+    axis: "mm / week",
+    help: "The region's Week-2 rainfall: the issued forecast beside the four estimates of what fell.",
+  },
+  {
+    value: "rmse",
+    label: "Error (RMSE)",
+    axis: "mm / week",
+    help: "Typical size of the miss in one place, each week: lower is better.",
+  },
+  {
+    value: "bias",
+    label: "Too wet or too dry",
+    axis: "mm / week",
+    help: "Forecast minus observed, averaged over the region: above 0 too wet, below 0 too dry.",
+  },
+  {
+    value: "correlation",
+    label: "Rain in the right places",
+    axis: "r",
+    help: "Correlation between the forecast and observed maps: 1 perfect, 0 no relation.",
+  },
+];
+
+/** The model against what fell, week by week since the archive began (a time series):
+ * the rainfall itself, then each layer's error, bias and pattern correlation against
+ * the estimate chosen (CHIRPS, ARC 2.0, RFE 2.0 or GPM IMERG). */
+export function ForecastVsObserved() {
+  const result = useApi<VerifiedWeek[]>("/verification/weeks");
+  const [view, setView] = useState<View>("rainfall");
+  const [source, setSource] = useState<Observer>("chirps");
+  const weeks = useMemo(() => monitoredWeeks(result.data ?? []), [result.data]);
+  const option = useMemo(() => {
+    const scored = view !== "rainfall";
+    const series = scored
+      ? LAYERS.filter((l) => weeks.some((w) => w.scores[source]?.[l])).map(
+          (l) => ({
+            name: SERIES[l].label,
+            type: "line" as const,
+            connectNulls: false,
+            data: weeks.map((w) => {
+              const m = w.scores[source]?.[l];
+              return m
+                ? (m[view as "rmse" | "bias" | "correlation"] ?? null)
+                : null;
+            }),
+            lineStyle: { width: l === "hybrid" ? 3 : 2, color: COLOURS[l] },
+            itemStyle: { color: COLOURS[l] },
+            symbolSize: 7,
+          }),
+        )
+      : [
+          {
+            name: "This forecast",
+            type: "line" as const,
+            connectNulls: false,
+            data: weeks.map((w) => w.forecast),
+            lineStyle: { width: 3, color: COLOURS.hybrid },
+            itemStyle: { color: COLOURS.hybrid },
+            symbolSize: 8,
+          },
+          ...OBSERVERS.map((o) => ({
+            name: o.name,
+            type: "line" as const,
+            connectNulls: false,
+            data: weeks.map((w) => w.observed[o.source] ?? null),
+            lineStyle: { width: 2, color: o.colour, type: o.dash },
+            itemStyle: { color: o.colour },
+            symbolSize: 6,
+          })),
+        ];
+    return {
+      ...baseOption,
+      grid: { left: 52, right: 20, top: 62, bottom: 34 },
+      tooltip: {
+        trigger: "axis" as const,
+        valueFormatter: (value: unknown) =>
+          value == null
+            ? "—"
+            : view === "correlation"
+              ? num(Number(value), 2)
+              : `${num(Number(value))} mm`,
+      },
+      xAxis: {
+        type: "category" as const,
+        data: weeks.map((w) => day(w.valid_start)),
+        axisLabel: { color: AXIS },
+        axisLine: { lineStyle: { color: "#cfd6db" } },
+        axisTick: { show: false },
+      },
+      yAxis: {
+        type: "value" as const,
+        name: VIEWS.find((v) => v.value === view)?.axis,
+        nameTextStyle: { color: AXIS },
+        axisLabel: { color: AXIS },
+        splitLine: { lineStyle: { color: GRID } },
+      },
+      series,
+    };
+  }, [weeks, view, source]);
+  const counts = { "Too wet": 0, "About right": 0, "Too dry": 0 };
+  for (const w of weeks) {
+    const { word } = verdict(w);
+    if (word !== "—") counts[word] += 1;
+  }
+  const help = VIEWS.find((v) => v.value === view)?.help;
+  return (
+    <Card
+      title="Model performance against the observations"
+      subtitle="Every verified week since the archive began, as a time series"
+    >
+      {result.loading && !weeks.length && <Skeleton height={300} />}
+      {!result.loading && !weeks.length && (
+        <Notice title="No week verified yet.">
+          Each week is checked about two days after it ends.
+        </Notice>
+      )}
+      {weeks.length > 0 && (
+        <>
+          <p style={{ margin: "0 0 12px", fontSize: 17 }}>
+            Over {weeks.length} verified week{weeks.length === 1 ? "" : "s"}{" "}
+            since {day(weeks[0].valid_start)}, the forecast was about right in{" "}
+            {counts["About right"]}, too wet in {counts["Too wet"]} and too dry
+            in {counts["Too dry"]}.
+          </p>
+          <div className="evidence-controls">
+            <Tabs
+              label="What to show"
+              value={view}
+              onChange={setView}
+              options={VIEWS}
+            />
+            {view !== "rainfall" && (
+              <Tabs
+                label="Observed by"
+                value={source}
+                onChange={setSource}
+                options={OBSERVERS.map((o) => ({
+                  value: o.source,
+                  label: o.name,
+                  disabled: !weeks.some((w) => w.scores[o.source]),
+                }))}
+              />
+            )}
+          </div>
+          <p className="muted-line" style={{ maxWidth: "none" }}>
+            {help}
+          </p>
+          <Chart
+            option={option}
+            height={320}
+            label="Model performance per week since the archive began (values in the table below)"
+          />
+          <Disclosure title="Week by week" subtitle="Region mean, mm">
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Week</th>
+                    <th className="num">This forecast</th>
+                    {OBSERVERS.map((o) => (
+                      <th key={o.source} className="num">
+                        {o.name}
+                      </th>
+                    ))}
+                    <th>Verdict</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...weeks].reverse().map((w) => {
+                    const v = verdict(w);
+                    return (
+                      <tr key={w.forecast_id}>
+                        <td className="strong">{day(w.valid_start)}</td>
+                        <td className="num strong">{num(w.forecast)}</td>
+                        {OBSERVERS.map((o) => (
+                          <td key={o.source} className="num">
+                            {num(w.observed[o.source])}
+                          </td>
+                        ))}
+                        <td>
+                          {v.word}
+                          {v.against && (
+                            <span className="muted-line"> vs {v.against}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted-line" style={{ maxWidth: "none" }}>
+              About right: within 20% of what fell (or 1 mm in a dry week),
+              judged against CHIRPS, else the first estimate available. The
+              estimates disagree with each other too: that spread is the
+              uncertainty in what fell.
+            </p>
+          </Disclosure>
+        </>
+      )}
+    </Card>
   );
 }
