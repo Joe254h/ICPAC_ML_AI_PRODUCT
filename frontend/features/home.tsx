@@ -223,15 +223,16 @@ function Readout({ detail }: { detail: ForecastDetail }) {
       <div className="wrap">
         <div className="readout">
           <div>
-            <span>Average rain next week</span>
+            <span>Rain expected over the week</span>
             <b>
               {num(means[layer])}
               <small>mm</small>
             </b>
             <span>
-              {layer !== "raw" && means.raw != null
-                ? `across the 11 countries; the uncorrected model said ${num(means.raw)} mm`
-                : "across the 11 countries"}
+              {detail.interpretation.anomaly?.status === "available" &&
+              detail.interpretation.anomaly.percent_of_normal != null
+                ? `the week's total, averaged over the 11 countries: ${detail.interpretation.anomaly.percent_of_normal}% of normal for this time of year`
+                : "the week's total, averaged over the 11 countries"}
             </span>
           </div>
           {wettest && (

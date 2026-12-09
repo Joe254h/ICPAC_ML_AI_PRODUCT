@@ -20,7 +20,8 @@ ENV PORT=7860 \
     RELEASE_MODE=evaluation \
     AUTO_REGISTER_MODELS=true \
     OPERATION_WORKER_ENABLED=true \
-    AUTOMATION_SCHEDULER_ENABLED=true
+    AUTOMATION_SCHEDULER_ENABLED=true \
+    AUTOMATION_ARCHIVE_SINCE=2026-06-07
 
 # Hugging Face Dev Mode (Settings) adds steps that need git: installed here, then back to the
 # image's own user (uid 1000, as Spaces require).

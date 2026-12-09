@@ -723,7 +723,10 @@ class ForecastService:
         self, forecast_id: str, layer: str, style: str | None = None, country: str | None = None
     ) -> bytes:
         """Rainfall layers in the weekly bulletin's layout by default; the residual, and any
-        layer with style="package", as the image frozen in the package."""
+        layer with style="package", as the image frozen in the package; "category", the
+        forecast compared with normal."""
+        if layer == "category":
+            return self.category_png(forecast_id, country)
         if layer not in packages.MAP_LAYERS:
             raise ValueError(f"Map layers: {', '.join(packages.MAP_LAYERS)}")
         self.repo.get(KIND, forecast_id)
@@ -757,6 +760,25 @@ class ForecastService:
                 partial.replace(path)
             finally:
                 partial.unlink(missing_ok=True)
+        return path.read_bytes()
+
+    def category_png(self, forecast_id: str, country: str | None = None) -> bytes:
+        """The forecast against the 2005-2021 Week-2 climatology, as a map (cached)."""
+        self.repo.get(KIND, forecast_id)
+        if country is not None and country not in {
+            c.name for c in maps.load_boundaries(maps.BOUNDARIES)
+        }:
+            raise ValueError(f"Unknown map country: {country}")
+        inputs = BulletinInputs.from_package(self.directory(forecast_id))
+        cache = package_root().parent / "map-previews" / forecast_id
+        cache.mkdir(parents=True, exist_ok=True)
+        path = cache / f"icpac-category-v1-{country or 'region'}.png"
+        if not path.exists():
+            try:
+                png = weekly.category_png(inputs, country)
+            except ValueError as exc:
+                raise Unavailable(str(exc)) from None
+            path.write_bytes(png)
         return path.read_bytes()
 
     def overlay_png(self, forecast_id: str, layer: str) -> bytes:
@@ -1264,6 +1286,129 @@ class ForecastService:
                 continue
         return compared
 
+    def extremes(self, forecast_id: str, country: str | None = None) -> dict[str, Any]:
+        """Did the week's forecast catch the heavy rain? Extreme-event scores of each layer
+        against the week's CHIRPS total (climate_engine.verification.extremes), for the
+        region or one country, with the issued layer's verdict and, for the region, each
+        member state's heavy-rain area. Cached beside the package's maps."""
+        from climate_engine.operational import climatology
+        from climate_engine.operational.grid import country_selections
+        from climate_engine.verification import extremes
+
+        record = self.repo.get(KIND, forecast_id)
+        if record.get("verification_status") != "available":
+            raise Unavailable(f"Forecast {forecast_id} is not verified against CHIRPS yet")
+        grid = operational.authoritative_grid()
+        selections = country_selections(grid)
+        if country is not None and country not in selections:
+            raise ValueError(f"Unknown country: {country}")
+        cache = package_root().parent / "map-previews" / forecast_id
+        cache.mkdir(parents=True, exist_ok=True)
+        path = cache / f"extremes-v1-{(country or 'region').lower().replace(' ', '-')}.json"
+        if path.is_file():
+            return json.loads(path.read_text())
+        provenance = self._read(forecast_id, "provenance.json")
+        issued = str(provenance.get("primary_layer") or "mbc")
+        with ncio.open_dataset(self._path(forecast_id, "observation.nc")) as obs:
+            observed = grid.to_cells(np.asarray(obs["precipitation_week2"].values, float))
+        with ncio.open_dataset(self._path(forecast_id, "forecast.nc")) as data:
+            fields = {
+                layer: grid.to_cells(np.asarray(data[layer].values, float))
+                for layer in RAINFALL_LAYERS
+                if layer in data
+            }
+        weights = np.cos(np.deg2rad(grid.cell_latitude))
+        selected = selections[country] if country else np.ones(weights.shape, bool)
+        month = int(provenance.get("mbc_month") or 0)
+        clim = climatology.for_grid(grid)
+        p90 = clim.p90[month - 1] if clim is not None and clim.p90 is not None and month else None
+        layers = {
+            layer: extremes.scores(
+                values[selected],
+                observed[selected],
+                weights[selected],
+                None if p90 is None else p90[selected],
+            )
+            for layer, values in fields.items()
+        }
+        result: dict[str, Any] = {
+            "forecast_id": forecast_id,
+            "valid_start": record.get("valid_start"),
+            "valid_end": record.get("valid_end"),
+            "area": country or "Greater Horn of Africa",
+            "issued_layer": issued,
+            "observed_by": "CHIRPS",
+            "verdict_50mm": extremes.caught(layers.get(issued, {}), "50"),
+            "verdict_100mm": extremes.caught(layers.get(issued, {}), "100"),
+            "layers": layers,
+            "local_p90": p90 is not None,
+        }
+        if country is None and issued in fields:
+            heavy = []
+            for name, cells in selections.items():
+                if not cells.any():
+                    continue
+                t = extremes.contingency(
+                    fields[issued][cells],
+                    observed[cells],
+                    fields[issued][cells] >= 50,
+                    observed[cells] >= 50,
+                    weights[cells],
+                )
+                if t["observed_area_pct"] >= 1 or t["forecast_area_pct"] >= 1:
+                    heavy.append({"country": name, **t})
+            result["countries_50mm"] = sorted(heavy, key=lambda r: -r["observed_area_pct"])
+        path.write_text(json.dumps(result))
+        return result
+
+    def history(self, country: str | None = None) -> dict[str, Any]:
+        """Every verified week, oldest first, for the region or one country: the issued
+        forecast and the observed mean (CHIRPS), the issued and raw layers' error, bias and
+        correlation, the other estimates' observed means (region only) and whether the
+        heavy rain (50 mm in the week) was caught."""
+        weeks = []
+        for week in reversed(self.verified_weeks()):
+            fid = week["forecast_id"]
+            issued = str(week.get("primary_layer") or "mbc")
+            scope: dict[str, Any] = week.get("chirps") or {}
+            if country:
+                try:
+                    scope = (self.verification(fid).get("countries") or {}).get(country) or {}
+                except (KeyError, ValueError, FileNotFoundError, Unavailable):
+                    scope = {}
+            entry: dict[str, Any] = {
+                "forecast_id": fid,
+                "valid_start": week.get("valid_start"),
+                "valid_end": week.get("valid_end"),
+                "issued_layer": issued,
+            }
+            for layer in (issued, "raw"):
+                m = scope.get(layer) or {}
+                if m:
+                    entry[f"{layer}_forecast_mean_mm"] = _round(m.get("forecast_mean"))
+                    entry[f"{layer}_rmse_mm"] = _round(m.get("rmse"))
+                    entry[f"{layer}_bias_mm"] = _round(m.get("bias"))
+                    entry[f"{layer}_correlation"] = _round(m.get("correlation"), 3)
+                    entry["chirps_observed_mean_mm"] = _round(m.get("observed_mean"))
+            if not country:
+                for ref in week.get("references") or []:
+                    held: dict[str, Any] = next(iter((ref.get("domain") or {}).values()), {})
+                    if held.get("observed_mean") is not None:
+                        entry[f"{ref['source']}_observed_mean_mm"] = _round(held["observed_mean"])
+            if week.get("chirps"):
+                try:
+                    ex = self.extremes(fid, country)
+                    t = ex["layers"].get(issued, {}).get("thresholds", {}).get("50", {})
+                    entry["heavy_rain_50mm"] = ex["verdict_50mm"]
+                    entry["heavy_rain_observed_area_pct"] = t.get("observed_area_pct")
+                    entry["heavy_rain_caught_pct"] = (
+                        None if t.get("hit_rate") is None else round(100 * t["hit_rate"])
+                    )
+                except (KeyError, ValueError, FileNotFoundError, OSError, Unavailable):
+                    pass
+            weeks.append(entry)
+        return {"area": country or "Greater Horn of Africa", "weeks": weeks}
+
     def verified_weeks(
         self, limit: int = 52, forecast_id: str | None = None
     ) -> list[dict[str, Any]]:
@@ -1763,3 +1908,7 @@ class ForecastService:
             note=note,
         )
         return maps.render_png(figure, maps.Canvas(mask=grid))
+
+
+def _round(value: Any, digits: int = 2) -> Any:
+    return round(float(value), digits) if isinstance(value, (int, float)) else value

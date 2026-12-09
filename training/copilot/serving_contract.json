@@ -392,6 +392,68 @@
     {
       "type": "function",
       "function": {
+        "name": "get_forecast_history",
+        "description": "The whole forecast archive since June 2026, week by week (oldest first): for every verified week, the issued forecast's and the raw ECMWF model's mean rainfall, the observed mean (CHIRPS, and ARC 2.0, RFE 2.0 and GPM IMERG for the region), error (RMSE), bias and correlation, and whether the heavy rain (50 mm or more in the week) was caught. For the region or one country. Use it for any question across weeks: trends, the best and worst weeks, how often it was too wet or too dry.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "country": {
+              "type": "string",
+              "enum": [
+                "Burundi",
+                "Djibouti",
+                "Eritrea",
+                "Ethiopia",
+                "Kenya",
+                "Rwanda",
+                "Somalia",
+                "South Sudan",
+                "Sudan",
+                "Tanzania",
+                "Uganda",
+                "Greater Horn of Africa"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_extremes",
+        "description": "Did a verified week's forecast catch the extreme rain? For each layer: the area that got 50 mm and 100 mm or more in the week, the share of it the forecast caught (hit rate), its false alarms and frequency bias; rain above the place's own 90th percentile for the month (2005-2021); the wettest 1% of the area observed against forecast; and the member states with heavy rain. For the region or one country.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "forecast": {
+              "type": "string",
+              "description": "Which forecast: \"current\" (the one under discussion, the default), \"latest\", \"previous\" (the one before the current), \"valid:YYYY-MM-DD\" for a day inside the valid week, or \"run:YYYY-MM-DD\" for its ECMWF initialization. A bare date is accepted only when it identifies one forecast unambiguously."
+            },
+            "country": {
+              "type": "string",
+              "enum": [
+                "Burundi",
+                "Djibouti",
+                "Eritrea",
+                "Ethiopia",
+                "Kenya",
+                "Rwanda",
+                "Somalia",
+                "South Sudan",
+                "Sudan",
+                "Tanzania",
+                "Uganda",
+                "Greater Horn of Africa"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
         "name": "list_forecast_weeks",
         "description": "The forecast weeks held: the weekly forecasts (Sunday runs) newest first, then forecasts of other days' runs; each week's dates, its ECMWF run, which is the latest, whether it has been verified against CHIRPS and whether a bulletin draft exists, and which one the conversation is about. Use it when the person has not said which week they mean and more than one fits, then ask them which week."
       }

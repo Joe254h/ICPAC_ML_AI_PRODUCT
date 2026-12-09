@@ -166,8 +166,33 @@ export type CountryRow = {
   raw: Stats;
   mbc: Stats;
   hybrid?: Stats;
-  anomaly: { status: string; reason: string };
-  category: { status: string; reason: string };
+  anomaly: Anomaly;
+  category: Category;
+};
+
+/** A forecast against the 2005–2021 Week-2 climatology (unavailable without it). */
+export type Anomaly = {
+  status: string;
+  reason?: string;
+  missing_dependency?: string;
+  layer?: Variant;
+  month?: number;
+  period?: string;
+  normal_mm?: number;
+  anomaly_mm?: number;
+  percent_of_normal?: number | null;
+};
+
+export type Category = {
+  status: string;
+  reason?: string;
+  missing_dependency?: string;
+  period?: string;
+  below_pct?: number;
+  near_pct?: number;
+  above_pct?: number;
+  no_category_pct?: number;
+  dominant?: "below normal" | "near normal" | "above normal" | "often dry";
 };
 
 export type Metrics = {
@@ -207,8 +232,8 @@ export type Interpretation = {
     independent_test: string;
   };
   input: { label: string; synthetic: boolean };
-  anomaly: { status: string; missing_dependency: string };
-  category: { status: string; missing_dependency: string };
+  anomaly: Anomaly;
+  category: Category;
   caveats: string[];
 };
 

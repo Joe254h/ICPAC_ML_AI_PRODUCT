@@ -5,7 +5,7 @@
  * when it will be, and links to the newest week that is. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, MapFigure, Notice, Tabs } from "@/components/ui";
+import { Card, Disclosure, MapFigure, Notice, Tabs } from "@/components/ui";
 import { SERIES, day, num, signed, validDays } from "@/lib/format";
 import { useApi } from "@/services/hooks";
 import type {
@@ -204,6 +204,73 @@ function WeekChances({
   );
 }
 
+type Contingency = {
+  observed_area_pct: number;
+  forecast_area_pct: number;
+  hit_rate: number | null;
+  false_alarm_ratio: number | null;
+};
+type Extremes = {
+  issued_layer: Variant;
+  verdict_50mm: string;
+  layers: Partial<
+    Record<
+      Variant,
+      {
+        thresholds: Record<string, Contingency>;
+        wettest?: { observed_mm?: number; forecast_mm?: number };
+      }
+    >
+  >;
+};
+
+/** Did the week's forecast catch the heavy rain (50 mm or more)? The scores, and one or
+ * two sentences worded by the AI service from them (every number checked). */
+function HeavyRain({ forecastId }: { forecastId: string }) {
+  const ex = useApi<Extremes>(`/forecasts/${forecastId}/extremes`);
+  const note = useApi<{ text: string; by: string }>(
+    ex.data ? `/forecasts/${forecastId}/extremes/explanation` : null,
+  );
+  if (!ex.data) return null;
+  const layer = ex.data.layers[ex.data.issued_layer];
+  const t = layer?.thresholds?.["50"];
+  if (!t) return null;
+  const pct = (v: number | null | undefined) =>
+    v == null ? "—" : `${num(v * 100, 0)}%`;
+  return (
+    <div style={{ marginTop: 18, display: "grid", gap: 12 }}>
+      <h3 style={{ margin: 0 }}>Did it catch the heavy rain?</h3>
+      {note.data?.text && (
+        <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55 }}>
+          {note.data.text}
+        </p>
+      )}
+      <div className="stats" style={{ margin: 0 }}>
+        <Stat
+          label="Got 50 mm or more"
+          value={`${num(t.observed_area_pct, 1)}%`}
+          hint="of the region, observed by CHIRPS"
+        />
+        <Stat
+          label="Caught by the forecast"
+          value={pct(t.hit_rate)}
+          hint="of that area also forecast 50 mm or more"
+        />
+        <Stat
+          label="False alarms"
+          value={pct(t.false_alarm_ratio)}
+          hint="of the area forecast 50 mm or more stayed below"
+        />
+        <Stat
+          label="Wettest 1% of the region"
+          value={`${num(layer?.wettest?.observed_mm, 0)} mm`}
+          hint={`fell, against ${num(layer?.wettest?.forecast_mm, 0)} mm forecast`}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The newest verified forecast, a weekly one first. */
 function newestVerified(runs: ForecastRun[]): ForecastRun | undefined {
   const verified = ofRecord(runs).filter(
@@ -380,11 +447,19 @@ export default function ObservedComparison({
       <p className="muted-line" style={{ maxWidth: "none" }}>
         mm over the 11 member states; bias above 0: forecast too wet.
       </p>
-      <WeekChances
-        forecastId={detail.forecast_id}
-        layer={layer}
-        source={shown.source}
-      />
+      {detail.verification_status === "available" && (
+        <HeavyRain forecastId={detail.forecast_id} />
+      )}
+      <Disclosure
+        title="For forecasters: chance of a wet week"
+        subtitle="Reliability, ROC and Brier skill of this one week; pooled scores are on the Verification page"
+      >
+        <WeekChances
+          forecastId={detail.forecast_id}
+          layer={layer}
+          source={shown.source}
+        />
+      </Disclosure>
       {compared.data && compared.data.some((c) => c.status !== "available") && (
         <Notice title="Not every observation is in yet.">
           {compared.data

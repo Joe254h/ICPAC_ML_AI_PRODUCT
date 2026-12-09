@@ -20,6 +20,7 @@ from climate_engine import ncio
 from climate_engine.core import ROOT, checksum
 from climate_engine.forecasts import ForecastProvider
 from climate_engine.models.residual import InferenceResult, ResidualMBCModel
+from climate_engine.operational import climatology
 from climate_engine.operational.grid import DomainGrid, country_selections, load_grid
 from climate_engine.operational.settings import (
     repo_path,
@@ -193,13 +194,22 @@ def build_dataset(result: InferenceResult, grid: DomainGrid) -> xr.Dataset:
     return xr.Dataset(data, coords={"latitude": grid.latitude, "longitude": grid.longitude})
 
 
-def country_summary(dataset: xr.Dataset, grid: DomainGrid) -> list[dict[str, Any]]:
+def country_summary(
+    dataset: xr.Dataset,
+    grid: DomainGrid,
+    clim: climatology.Climatology | None = None,
+    month: int | None = None,
+    layer: str | None = None,
+) -> list[dict[str, Any]]:
     """Per-country statistics over the authoritative country_id (cos-latitude weighted mean).
 
-    Anomalies and forecast categories need a climatology and tercile thresholds, which are
-    not among the HPC artifacts; they are reported as unavailable, never synthesised.
+    With the Week-2 climatology, each country's forecast (``layer``) is also compared with
+    normal for the initialisation ``month``: its anomaly and its tercile category shares.
+    Without it both are reported as unavailable, never synthesised.
     """
     weights = np.cos(np.deg2rad(grid.cell_latitude))
+    compared = clim is not None and month is not None and layer in dataset.data_vars
+    values_all = grid.to_cells(dataset[layer].values) if compared else None
     rows = []
     for name, selected in country_selections(grid).items():
         if not selected.any():
@@ -213,10 +223,63 @@ def country_summary(dataset: xr.Dataset, grid: DomainGrid) -> list[dict[str, Any
                 "min_mm": round(float(values.min()), 3),
                 "max_mm": round(float(values.max()), 3),
             }
-        row["anomaly"] = {"status": "unavailable", "reason": "no climatology artifact"}
-        row["category"] = {"status": "unavailable", "reason": "no tercile thresholds"}
+        if compared:
+            assert clim is not None and month is not None and values_all is not None
+            row["anomaly"], row["category"] = climatology.compare(
+                values_all[selected], _month_view(clim, month, selected), month,
+                weights[selected], str(layer),
+            )  # fmt: skip
+        else:
+            row["anomaly"] = {"status": "unavailable", "reason": "no climatology artifact"}
+            row["category"] = {"status": "unavailable", "reason": "no tercile thresholds"}
         rows.append(row)
     return rows
+
+
+def _month_view(
+    clim: climatology.Climatology, month: int, selected: np.ndarray
+) -> climatology.Climatology:
+    """The climatology restricted to some cells (every month kept, so months still index)."""
+    from dataclasses import replace
+
+    return replace(
+        clim,
+        mean=clim.mean[:, selected],
+        median=clim.median[:, selected],
+        lower=clim.lower[:, selected],
+        upper=clim.upper[:, selected],
+        p90=None if clim.p90 is None else clim.p90[:, selected],
+    )
+
+
+def compare_with_normal(
+    dataset: xr.Dataset, grid: DomainGrid, clim: climatology.Climatology, month: int, layer: str
+) -> dict[str, Any]:
+    """Adds the month's normal and the forecast's tercile category to ``dataset`` and
+    returns the whole domain's comparison (recorded in the provenance)."""
+    dims = ("latitude", "longitude")
+    values = grid.to_cells(dataset[layer].values).astype(np.float64)
+    weights = np.cos(np.deg2rad(grid.cell_latitude))
+    anomaly, category = climatology.compare(values, clim, month, weights, layer)
+    cats = clim.categories(values, month).astype(np.float32)
+    cats[cats == climatology.UNDEFINED] = np.nan
+    dataset["climatology_mean"] = (
+        dims,
+        grid.to_grid(clim.normal(month)).astype(np.float32),
+        {"units": "mm", "long_name": f"Normal Week-2 rainfall (CHIRPS mean, {clim.period})"},
+    )
+    dataset["tercile_category"] = (
+        dims,
+        grid.to_grid(cats).astype(np.float32),
+        {
+            "long_name": f"Forecast category of the {layer} layer against {clim.period}",
+            "flag_values": "0 1 2",
+            "flag_meanings": "below_normal near_normal above_normal",
+            "comment": "missing where no category can be given (dry season) or outside the domain",
+        },
+    )
+    return {**clim.describe(), "month": month, "layer": layer,
+            "domain": {"anomaly": anomaly, "category": category}}  # fmt: skip
 
 
 def run_forecast(
@@ -406,9 +469,20 @@ def run_forecast(
         )
     if synthetic:
         notes.append("Input is a synthetic test fixture: not a forecast of real weather")
-    return ForecastRun(
-        forecast_id, dataset, provenance, country_summary(dataset, grid), None, notes
-    )
+    try:
+        clim = climatology.for_grid(grid, cfg)
+    except (OSError, ValueError) as exc:  # a wrong or damaged file: the forecast still runs
+        clim = None
+        notes.append(f"Not compared with normal: the climatology could not be used ({exc})")
+    month = int(result.metadata["mbc_month"])
+    layer = str(provenance.get("primary_layer") or ("hybrid" if "hybrid" in dataset else "mbc"))
+    if clim is not None and layer in dataset.data_vars:
+        provenance["climatology"] = compare_with_normal(dataset, grid, clim, month, layer)
+        rows = country_summary(dataset, grid, clim, month, layer)
+    else:
+        provenance["climatology"] = None
+        rows = country_summary(dataset, grid)
+    return ForecastRun(forecast_id, dataset, provenance, rows, None, notes)
 
 
 def load_observed(path: Path, grid: DomainGrid, start: datetime, end: datetime) -> np.ndarray:

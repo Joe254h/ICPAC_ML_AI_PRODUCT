@@ -31,6 +31,7 @@ const PAGES: Record<PageKey, React.ComponentType<PageProps>> = {
   countries: view(() => import("@/features/operational/countries")),
   verification: view(() => import("@/features/operational/verification")),
   evidence: view(() => import("@/features/operational/evidence")),
+  performance: view(() => import("@/features/operational/performance")),
   monitoring: view(() => import("@/features/operational/monitoring")),
   models: view(() => import("@/features/operational/models")),
   data: view(() => import("@/features/operational/data")),

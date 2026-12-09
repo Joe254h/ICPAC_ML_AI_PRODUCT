@@ -1,0 +1,245 @@
+{
+  "name": "Week-2 rainfall climatology, CHIRPS, 2005-2021",
+  "version": "V1",
+  "made": "2026-12-08T19:33:06Z",
+  "file": "week2_climatology_chirps_2005_2021.npz",
+  "sha256": "6ead95f3a4df870e18d48b255b8491310661f77a2c9c5b076268bb2e9aacf9e1",
+  "definition": "Per ICPAC-11 cell (mask order) and initialisation month: statistics of the observed CHIRPS Week-2 total (days 8-14 after initialisation, mm/week) over the 2005-2021 cases of the final refit's training store. Month = initialisation month, as MBC.",
+  "arrays": {
+    "mean_mmweek": "mean",
+    "median_mmweek": "median",
+    "p10_mmweek": "10th percentile",
+    "tercile_lower_mmweek": "33.3rd percentile",
+    "tercile_upper_mmweek": "66.7th percentile",
+    "p90_mmweek": "90th percentile",
+    "cases": "cases with an observation"
+  },
+  "tercile_rule": "Categories are defined only where the lower tercile is above 0 mm and the upper one at least 1 mm (else a dry week is a trivial near-normal: dry season)",
+  "cells": 205999,
+  "cells_held": 205600,
+  "tercile_defined_share_by_month": [
+    0.156,
+    0.189,
+    0.263,
+    0.443,
+    0.328,
+    0.33,
+    0.441,
+    0.458,
+    0.366,
+    0.298,
+    0.162,
+    0.158
+  ],
+  "source_store": "/scratch/njoel/s2s_master_data/results/ICPAC_RETRAIN_2005_2025_V1/FINAL_REFIT_CATBOOST_2005_2021_V1",
+  "mask": {
+    "path": "/scratch/njoel/ICPAC_DATA_HUB/DOMAIN/authoritative_icpac11_mask.npz",
+    "sha256": "3906541fd4bbd368095340c43e649acd9e319aea3936144192fe921d9f786ed9"
+  },
+  "months": [
+    {
+      "month": 1,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_01.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_01.json": {
+          "sha256": "bcf2369b427e9b04ba74ffb4b6df66c4c92f364ed11945ebfe6efb836e37a746"
+        }
+      }
+    },
+    {
+      "month": 2,
+      "cases": 238,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_02.f32": {
+          "bytes": 5089011200
+        },
+        "refit_month_02.json": {
+          "sha256": "1ec93e17cf9e4a23ea144cf15d491213dd37f57a4ca0d1e3f0ad890c8819ced1"
+        }
+      }
+    },
+    {
+      "month": 3,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_03.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_03.json": {
+          "sha256": "b23ea927d6c06b5e8c9fa0adfab37497991f1cf9df08fa8c1d5e3c2352cca1e0"
+        }
+      }
+    },
+    {
+      "month": 4,
+      "cases": 255,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_04.f32": {
+          "bytes": 5452512000
+        },
+        "refit_month_04.json": {
+          "sha256": "33c8db2f1ccc04321b9d683e11ae397fce54abb35335fd0ad930d4eb5089ec54"
+        }
+      }
+    },
+    {
+      "month": 5,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_05.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_05.json": {
+          "sha256": "4a1bb53db1095bd64d0766c7e4fa9c01eba2a5bb11b3c24deb3b136b514a44df"
+        }
+      }
+    },
+    {
+      "month": 6,
+      "cases": 255,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_06.f32": {
+          "bytes": 5452512000
+        },
+        "refit_month_06.json": {
+          "sha256": "215b741f2af89a1a81caa5db02fbfda7af3cce8c1c33c2a8ba6a914da772261b"
+        }
+      }
+    },
+    {
+      "month": 7,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_07.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_07.json": {
+          "sha256": "877f6a1ac46605152ba5b35334dff29d2ac6874fb2789e2ef9a8a8971c7fa4d7"
+        }
+      }
+    },
+    {
+      "month": 8,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_08.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_08.json": {
+          "sha256": "e63b1859a84356238a4e6d451d8e8905202f80d8c7f2dca070880d68e088d8f2"
+        }
+      }
+    },
+    {
+      "month": 9,
+      "cases": 255,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_09.f32": {
+          "bytes": 5452512000
+        },
+        "refit_month_09.json": {
+          "sha256": "e2c13d974748abd45df94bf18fab4f1acb45efa0d0e99b54e30420733ee53044"
+        }
+      }
+    },
+    {
+      "month": 10,
+      "cases": 272,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_10.f32": {
+          "bytes": 5816012800
+        },
+        "refit_month_10.json": {
+          "sha256": "8d5c4001ecc846bb552e9676cd4964afc5496e59422454e26097044f3604095d"
+        }
+      }
+    },
+    {
+      "month": 11,
+      "cases": 255,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_11.f32": {
+          "bytes": 5452512000
+        },
+        "refit_month_11.json": {
+          "sha256": "9cfae963a55cd4ab5d2421c2c8e139a1e506c7612c674a04d281b8019e034f5e"
+        }
+      }
+    },
+    {
+      "month": 12,
+      "cases": 258,
+      "years": [
+        2005,
+        2021
+      ],
+      "cells": 205600,
+      "store": {
+        "refit_month_12.f32": {
+          "bytes": 5516659200
+        },
+        "refit_month_12.json": {
+          "sha256": "6d7c47ec52ea2f75b1eb0bf40db11410a670ca958eae65f52b7244ea0936e03e"
+        }
+      }
+    }
+  ]
+}

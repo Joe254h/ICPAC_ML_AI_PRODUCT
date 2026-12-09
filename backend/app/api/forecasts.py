@@ -332,6 +332,50 @@ def install(app: FastAPI, dependency) -> None:
     def forecast(forecast_id: str = ForecastId, platform=Depends(dependency)) -> dict:
         return ForecastService(platform).get(forecast_id)
 
+    @app.get("/forecasts/{forecast_id}/extremes")
+    def forecast_extremes(
+        forecast_id: str = ForecastId,
+        country: str | None = Query(None, min_length=4, max_length=40),
+        platform=Depends(dependency),
+    ) -> dict:
+        """Did the verified week's forecast catch the heavy rain? Hit rate, false alarms and
+        bias at 50 and 100 mm and above the place's 90th percentile, and the wettest 1%."""
+        return ForecastService(platform).extremes(forecast_id, country)
+
+    @app.get("/forecasts/{forecast_id}/extremes/explanation")
+    def forecast_extremes_explanation(
+        forecast_id: str = ForecastId, platform=Depends(dependency)
+    ) -> dict:
+        """Whether the week's forecast caught the heavy rain, in one or two sentences worded
+        by the AI service from the computed scores (every number checked), else computed."""
+        from chatbot import extreme_note
+
+        return extreme_note.explain(ForecastService(platform).extremes(forecast_id)) or {
+            "text": "",
+            "by": "none",
+        }
+
+    @app.get("/verification/history")
+    def verification_history(
+        country: str | None = Query(None, min_length=4, max_length=40),
+        platform=Depends(dependency),
+    ) -> dict:
+        """Every verified week, oldest first: forecast against observed, errors and whether
+        the heavy rain was caught (the region, or one country)."""
+        return ForecastService(platform).history(country)
+
+    @app.get("/forecasts/{forecast_id}/normal/explanation")
+    def forecast_normal_explanation(
+        forecast_id: str = ForecastId, platform=Depends(dependency)
+    ) -> dict:
+        """How the forecast compares with the 2005-2021 normal, in one or two sentences
+        worded by the AI service from the computed comparison (every number checked), else
+        computed; empty when the forecast was made without the climatology."""
+        from chatbot import normal_note
+
+        detail = ForecastService(platform).get(forecast_id)
+        return normal_note.explain(detail) or {"text": "", "by": "none"}
+
     @app.get("/forecasts/{forecast_id}/map")
     def forecast_map(
         forecast_id: str = ForecastId,

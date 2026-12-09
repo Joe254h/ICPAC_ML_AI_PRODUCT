@@ -78,8 +78,9 @@ def test_drafts_are_the_weekly_bulletin_of_the_latest_forecast(env, fast_maps, m
     keys = [s["key"] for s in draft["facts"]["sections"]]
     assert "correction" in keys and keys.index("correction") < keys.index("about")
     correction = next(s for s in draft["facts"]["sections"] if s["key"] == "correction")
-    assert correction["text"][0].startswith("Region: raw ECMWF")
-    assert "<h2>What the Correction Changed</h2>" in text
+    assert correction["text"][0].startswith("Why it differs: In past years (2005–2021)")
+    assert correction["text"][-1].startswith("Which to use:")
+    assert "<h2>Why This Forecast Differs from the ECMWF Model</h2>" in text
     assert ("Method: MBC<" in text) is not hybrid
     assert 'class="chip draft"' in text and "IGAD Climate Prediction and Applications" in text
     attachment = client.get(f"/bulletins/{draft['id']}/export").headers["content-disposition"]

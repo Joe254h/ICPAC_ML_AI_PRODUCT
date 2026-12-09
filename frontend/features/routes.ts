@@ -11,6 +11,7 @@ export type PageKey =
   | "country"
   | "countries"
   | "verification"
+  | "performance"
   | "evidence"
   | "monitoring"
   | "models"
@@ -191,6 +192,12 @@ export const ROUTES: Route[] = [
     title: "Verification",
     menu: "Verification",
     page: "verification",
+  },
+  {
+    path: "verification/performance",
+    title: "Model performance since June",
+    menu: "Verification",
+    page: "performance",
   },
   {
     path: "verification/experimental",

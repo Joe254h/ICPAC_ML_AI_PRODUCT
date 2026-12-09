@@ -108,10 +108,12 @@ def verify_bundles(root: Path = ROOT) -> list[ArtifactCheck]:
 
 
 def verify_evidence(root: Path = ROOT) -> list[ArtifactCheck]:
-    """The frozen verification tables and maps, against their SHA256SUMS.txt."""
+    """The frozen verification tables and maps, and the Week-2 climatology, against their
+    SHA256SUMS.txt."""
     checks = []
-    for sums in sorted((root / "artifacts" / "verification").glob("*/SHA256SUMS.txt")):
-        base = sums.parent
-        for name, digest in expected_checksums(sums).items():
-            checks.append(_check(f"artifacts/verification/{base.name}/{name}", base / name, digest))
+    for folder in ("verification", "climatology"):
+        for sums in sorted((root / "artifacts" / folder).glob("*/SHA256SUMS.txt")):
+            base = sums.parent
+            for name, digest in expected_checksums(sums).items():
+                checks.append(_check(f"artifacts/{folder}/{base.name}/{name}", base / name, digest))
     return checks
