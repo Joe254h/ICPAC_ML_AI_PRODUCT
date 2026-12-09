@@ -69,7 +69,7 @@ def test_drafts_are_the_weekly_bulletin_of_the_latest_forecast(env, fast_maps, m
     # The regional and the focus rainfall maps, and the correction chart.
     assert text.count('<figure><img alt="') == 3
     assert '<span class="tag">In progress</span>' not in text
-    assert "<h2>Rainfall by Country</h2>" in text and "<h2>About this forecast</h2>" in text
+    assert "<h2>Rainfall by Country</h2>" in text and "<h2>About this forecast</h2>" not in text
     assert "DRAFT - NOT APPROVED" in text and "SYNTHETIC" not in text
     # The method beside the run date is the issued layer's: a hybrid bulletin's label also
     # begins with "ECMWF ensemble + MBC", which made it say MBC.

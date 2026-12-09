@@ -58,7 +58,7 @@ test("a bulletin goes from draft to review, approval and publication", async ({
   await expect(page.getByText(/is this week's country focus/)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "About this forecast" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Products in progress" }),
   ).toHaveCount(0);
