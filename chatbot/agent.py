@@ -1566,14 +1566,14 @@ class AnthropicModel:
     back to the checked fixed sentences.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, model_id: str | None = None) -> None:
         key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY")
         if not key:
             raise ValueError("ANTHROPIC_API_KEY is not set")
         # CLAUDE_MODEL picks the model. LLM_MODEL and LLM_BASE_URL may still hold an earlier
         # Groq or Qwen setting; only a Claude model is used, and a proxy is set with
         # ANTHROPIC_BASE_URL (read by the SDK).
-        model = os.getenv("CLAUDE_MODEL") or os.getenv("LLM_MODEL") or ""
+        model = model_id or os.getenv("CLAUDE_MODEL") or os.getenv("LLM_MODEL") or ""
         self.model = model if model.startswith("claude") else DEFAULT_ANTHROPIC_MODEL
         #: The model that wrote the latest reply: another one when a declined request was
         #: re-run on Anthropic's fallback.
@@ -2032,12 +2032,43 @@ class OpenAIToolsModel:
         raise AssertionError("unreachable")
 
 
-def chat_model() -> ChatModel | None:
+#: The Claude models a forecaster may pick in the Copilot (CLAUDE_MODELS, comma-separated,
+#: replaces the list), with a word on each; the default is CLAUDE_MODEL.
+CLAUDE_CHOICES = {
+    "claude-sonnet-5-5": "Claude Sonnet: balanced, the usual choice",
+    "claude-opus-5-5": "Claude Opus: most capable, slower and dearer",
+    "claude-haiku-5-5": "Claude Haiku: fastest and cheapest",
+}
+
+
+def provider_name() -> str:
+    return os.getenv("LLM_PROVIDER", config("runtime")["llm"]["provider"])
+
+
+def claude_choices() -> dict[str, Any]:
+    """The models offered in the Copilot, and the default one."""
+    listed = [m.strip() for m in os.getenv("CLAUDE_MODELS", "").split(",") if m.strip()]
+    ids = [m for m in (listed or list(CLAUDE_CHOICES)) if m.startswith("claude")]
+    default = os.getenv("CLAUDE_MODEL") or os.getenv("LLM_MODEL") or ""
+    default = default if default.startswith("claude") else DEFAULT_ANTHROPIC_MODEL
+    if default not in ids:
+        ids.insert(0, default)
+    return {
+        "provider": provider_name(),
+        "default": default,
+        "models": [{"id": m, "label": CLAUDE_CHOICES.get(m, m)} for m in ids],
+    }
+
+
+def chat_model(model_id: str | None = None) -> ChatModel | None:
     """The tool-using model, if one is configured: LLM_PROVIDER=anthropic, or an
-    OpenAI-compatible provider with LLM_TOOLS=true."""
-    name = os.getenv("LLM_PROVIDER", config("runtime")["llm"]["provider"])
+    OpenAI-compatible provider with LLM_TOOLS=true. ``model_id`` picks one of the offered
+    Claude models (claude_choices) instead of the default."""
+    name = provider_name()
     if name == "anthropic":
-        return AnthropicModel()
+        if model_id and model_id not in {m["id"] for m in claude_choices()["models"]}:
+            raise ValueError(f"{model_id} is not one of the Copilot's models")
+        return AnthropicModel(model_id)
     if name == "openai_compatible" and os.getenv("LLM_TOOLS") == "true":
         return OpenAIToolsModel()
     return None

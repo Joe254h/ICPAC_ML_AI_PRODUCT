@@ -33,6 +33,8 @@ class ChatRequest(BaseModel):
     #: Editing an earlier question: the position of that question in the conversation;
     #: it and everything after it are replaced by this question and its answer.
     edit_index: int | None = Field(default=None, ge=0, le=200)
+    #: The Claude model to answer with, one of GET /chat/models; empty: the default.
+    claude_model: str | None = Field(default=None, pattern=r"^claude-[a-z0-9.-]{2,60}$")
 
     @field_validator("attachment_ids")
     @classmethod

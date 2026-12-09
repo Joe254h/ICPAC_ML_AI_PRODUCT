@@ -556,6 +556,31 @@ export default function Copilot() {
   const [country, setCountry] = useState(REGION);
   /** Empty: the forecast's main layer. */
   const [variant, setVariant] = useState<Variant | "">("");
+  /** The Claude model chosen in this browser; empty: the service's default. */
+  const claude = useApi<{
+    provider: string;
+    default: string;
+    models: { id: string; label: string }[];
+  }>("/chat/models");
+  const [claudeModel, setClaudeModel] = useState(() => {
+    try {
+      return localStorage.getItem("icpac-copilot-model") ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const chooseClaudeModel = (id: string) => {
+    setClaudeModel(id);
+    try {
+      localStorage.setItem("icpac-copilot-model", id);
+    } catch {
+      /* private browsing: the choice lasts this visit */
+    }
+  };
+  const offered = claude.data?.models ?? [];
+  const pickedModel = offered.some((m) => m.id === claudeModel)
+    ? claudeModel
+    : "";
   const [resetContext, setResetContext] = useState(false);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -864,6 +889,7 @@ export default function Copilot() {
         reset_context: resetContext,
         actor: actor || null,
         language,
+        claude_model: pickedModel || null,
         forecast_id: week || null,
         attachment_ids: attachments.map((file) => file.id),
         ...sent,
@@ -1206,6 +1232,28 @@ export default function Copilot() {
                     {layers.map((layer) => (
                       <option key={layer} value={layer}>
                         {LAYER_TEXT[layer].title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {claude.data?.provider === "anthropic" && offered.length > 1 && (
+                <label className="context-select">
+                  <span>Model</span>
+                  <select
+                    aria-label="Claude model"
+                    value={pickedModel || claude.data.default}
+                    onChange={(e) =>
+                      chooseClaudeModel(
+                        e.target.value === claude.data?.default
+                          ? ""
+                          : e.target.value,
+                      )
+                    }
+                  >
+                    {offered.map((m) => (
+                      <option key={m.id} value={m.id} title={m.label}>
+                        {m.label.split(":")[0]}
                       </option>
                     ))}
                   </select>

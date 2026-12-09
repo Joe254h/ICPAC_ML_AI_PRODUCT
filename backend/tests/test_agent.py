@@ -772,3 +772,27 @@ def test_answers_carry_the_agent_version_and_take_feedback(env, fast_maps, claud
     assert summary["current"] == agent.version()
     assert summary["unhelpful"][0]["question"] == "What is ICPAC?"
     assert summary["unhelpful"][0]["note"] == "Too short"
+
+
+def test_a_forecaster_picks_one_of_the_offered_claude_models(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("CLAUDE_MODEL", "claude-sonnet-5-5")
+    monkeypatch.delenv("CLAUDE_MODELS", raising=False)
+    choices = agent.claude_choices()
+    assert choices["default"] == "claude-sonnet-5-5"
+    ids = [m["id"] for m in choices["models"]]
+    assert "claude-opus-5-5" in ids and "claude-haiku-5-5" in ids
+    assert getattr(agent.chat_model("claude-haiku-5-5"), "model", None) == "claude-haiku-5-5"
+    assert getattr(agent.chat_model(), "model", None) == "claude-sonnet-5-5"
+    try:
+        agent.chat_model("claude-made-up-9")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a model outside the list was accepted")
+    monkeypatch.setenv("CLAUDE_MODELS", "claude-opus-5-5")
+    assert [m["id"] for m in agent.claude_choices()["models"]] == [
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+    ]
