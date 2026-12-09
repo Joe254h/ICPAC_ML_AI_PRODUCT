@@ -2,11 +2,10 @@
 /** Verification of issued forecasts against CHIRPS. */
 import StaffOnly from "@/components/staff-only";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import {
   Button,
-  Card,
   Disclosure,
   ErrorState,
   Notice,
@@ -34,14 +33,10 @@ import type {
   ForecastRun,
   Metrics,
   ReferenceComparison,
-  Seasonal,
   Variant,
-  VerifiedWeek,
 } from "@/types/operational";
 import {
   MetricsTable,
-  ModelScope,
-  VerificationState,
   chirpsFrom,
   observedBy,
   ofRecord,
@@ -52,171 +47,6 @@ import {
   ProbabilisticVerification,
   SkillSummary,
 } from "@/features/operational/skill";
-
-const SEASONS: Record<string, string> = {
-  DJF: "December – February",
-  MAM: "March – May",
-  JJA: "June – August",
-  SON: "September – November",
-};
-
-const LAYERS: Variant[] = ["hybrid", "mbc", "raw"];
-
-/** The mean of the weeks' scores (a simple mean: every week counts once). */
-function mean(values: (number | null | undefined)[]): number | null {
-  const held = values.filter(
-    (v): v is number => v != null && Number.isFinite(v),
-  );
-  return held.length ? held.reduce((a, b) => a + b, 0) / held.length : null;
-}
-
-/** Every verified week's scores: CHIRPS, or one of the further observations, against the
- * chosen forecast layer, with raw ECMWF's RMSE beside it. */
-function WeeklyScores({ refresh }: { refresh: number }) {
-  const weeks = useApi<VerifiedWeek[]>("/verification/weeks");
-  const reload = weeks.reload;
-  useEffect(() => {
-    if (refresh) reload();
-  }, [refresh, reload]);
-  const [layer, setLayer] = useState<Variant>("hybrid");
-  const [observed, setObserved] = useState("best");
-  if (weeks.status === 404) return null; // an older service
-  const rows = (weeks.data ?? []).map((week) => {
-    const best =
-      week.best ??
-      (Object.keys(week.chirps).length
-        ? { source: "chirps", name: "CHIRPS", domain: week.chirps }
-        : undefined);
-    const reference =
-      observed === "best"
-        ? best?.domain
-        : observed === "chirps"
-          ? week.chirps
-          : week.references.find((r) => r.source === observed)?.domain;
-    return {
-      week,
-      by: observed === "best" ? best?.name : undefined,
-      scores: reference?.[layer],
-      raw: reference?.raw,
-    };
-  });
-  const scored = rows.filter((r) => r.scores);
-  const names: Record<string, string> = {
-    best: "Best available (CHIRPS, ARC 2.0, RFE 2.0, GPM IMERG)",
-    chirps: "CHIRPS",
-  };
-  for (const week of weeks.data ?? [])
-    for (const r of week.references) names[r.source] = r.name;
-  return (
-    <Card
-      title="Scores of every verified week"
-      subtitle="Over all cells. Lower RMSE and MAE are better; r near 1 is better."
-    >
-      <div className="evidence-controls">
-        <label className="field">
-          Forecast layer
-          <select
-            value={layer}
-            onChange={(e) => setLayer(e.target.value as Variant)}
-          >
-            {LAYERS.map((v) => (
-              <option key={v} value={v}>
-                {SERIES[v].label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Observed rainfall
-          <select
-            value={observed}
-            onChange={(e) => setObserved(e.target.value)}
-          >
-            {Object.entries(names).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-                {id === "chirps" ? " (reference)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {weeks.loading && !weeks.data && <Skeleton height={200} />}
-      {weeks.error && <ErrorState message={weeks.error} retry={weeks.reload} />}
-      {weeks.data && !scored.length && (
-        <p style={{ margin: 0, color: "var(--muted)" }}>
-          No verified week has {SERIES[layer].label} scored against{" "}
-          {names[observed] ?? observed} yet.
-        </p>
-      )}
-      {scored.length > 0 && (
-        <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Week (days 8–14)</th>
-                <th>ECMWF run</th>
-                {observed === "best" && <th>Observed by</th>}
-                <th className="num">RMSE</th>
-                <th className="num">MAE</th>
-                <th className="num">Pearson r</th>
-                <th className="num">Bias</th>
-                <th className="num">Raw ECMWF RMSE</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scored.map(({ week, by, scores, raw }) => (
-                <tr key={week.forecast_id}>
-                  <td className="strong">
-                    <Link href={`/forecasts?id=${week.forecast_id}`}>
-                      {validDays(week.valid_start, week.valid_end)}
-                    </Link>
-                  </td>
-                  <td>{day(week.initialization)}</td>
-                  {observed === "best" && <td>{by}</td>}
-                  <td className="num">{num(scores?.rmse, 2)} mm</td>
-                  <td className="num">{num(scores?.mae, 2)} mm</td>
-                  <td className="num">{num(scores?.correlation, 3)}</td>
-                  <td className="num">{signed(scores?.bias, 2)} mm</td>
-                  <td className="num" style={{ color: "var(--muted)" }}>
-                    {num(raw?.rmse, 2)} mm
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td className="strong" colSpan={observed === "best" ? 3 : 2}>
-                  Mean of {scored.length} week{scored.length === 1 ? "" : "s"}
-                </td>
-                <td className="num strong">
-                  {num(mean(scored.map((r) => r.scores?.rmse)), 2)} mm
-                </td>
-                <td className="num strong">
-                  {num(mean(scored.map((r) => r.scores?.mae)), 2)} mm
-                </td>
-                <td className="num strong">
-                  {num(mean(scored.map((r) => r.scores?.correlation)), 3)}
-                </td>
-                <td className="num strong">
-                  {signed(mean(scored.map((r) => r.scores?.bias)), 2)} mm
-                </td>
-                <td className="num" style={{ color: "var(--muted)" }}>
-                  {num(mean(scored.map((r) => r.raw?.rmse)), 2)} mm
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function readyOn(run: ForecastRun) {
-  const end = new Date(run.valid_end).getTime();
-  return day(new Date(end + 2 * 86_400_000).toISOString());
-}
 
 function LatestVerified({ run }: { run: ForecastRun }) {
   const detail = useApi<ForecastDetail>(`/forecasts/${run.forecast_id}`);
@@ -511,68 +341,12 @@ function ExperimentalSummary({
   );
 }
 
-function SeasonalTable({ seasonal }: { seasonal: Seasonal }) {
-  const rows = Object.entries(seasonal.seasons);
-  if (!rows.length)
-    return (
-      <p style={{ margin: 0 }}>
-        Seasonal scores appear once forecasts have been verified.
-      </p>
-    );
-  return (
-    <div className="table-wrap">
-      <table className="data">
-        <thead>
-          <tr>
-            <th>Season</th>
-            <th>Layer</th>
-            <th className="num">Weeks</th>
-            <th className="num">MAE</th>
-            <th className="num">RMSE</th>
-            <th className="num">Bias</th>
-            <th className="num">r</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.flatMap(([season, variants]) =>
-            (Object.entries(variants) as [Variant, Metrics][]).map(
-              ([variant, m]) => (
-                <tr key={season + variant}>
-                  <td className="strong">
-                    {season}{" "}
-                    <span style={{ color: "var(--muted)", fontWeight: 400 }}>
-                      · {SEASONS[season]}
-                    </span>
-                  </td>
-                  <td>{SERIES[variant].label}</td>
-                  <td className="num">{m.cases ?? "—"}</td>
-                  <td className="num">{num(m.mae, 2)}</td>
-                  <td className="num">{num(m.rmse, 2)}</td>
-                  <td className="num">{signed(m.bias, 2)}</td>
-                  <td className="num">{num(m.correlation, 3)}</td>
-                </tr>
-              ),
-            ),
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export default function Verification() {
   const runs = useApi<ForecastRun[]>("/forecasts");
   const [refresh, setRefresh] = useState(0);
-  /** Another model's verified weeks; empty: the model in use. */
-  const [model, setModel] = useState<string | null>(null);
-  const seasonal = useApi<Seasonal>(
-    // Live weeks only: the 2022–2024 reforecasts are another cohort, shown in Model evidence.
-    `/verification/seasonal?include_protected=false${model ? `&model_id=${encodeURIComponent(model)}` : ""}`,
-  );
   const [actor] = useActor();
   const { operation, running, error, start } = useOperation(() => {
     runs.reload();
-    seasonal.reload();
     setRefresh((value) => value + 1);
   }, "verification");
   // Each Sunday run's forecast of record: a week is listed once. Other days' runs
@@ -652,7 +426,14 @@ export default function Verification() {
             Weeks are verified about two days after they end.
           </Notice>
         )}
-        <WeeklyScores refresh={refresh} />
+        <Notice title="Week by week, by month, season and country">
+          Every verified week since June as a time series, with dropdowns for
+          the area, the month or East African season, and the score:{" "}
+          <Link href="/verification/performance">
+            Model performance since June
+          </Link>
+          .
+        </Notice>
         {verified[0] && (
           <LatestVerified
             key={`${verified[0].forecast_id}-${refresh}`}
@@ -666,75 +447,10 @@ export default function Verification() {
             <PastWeeks
               onDone={() => {
                 runs.reload();
-                seasonal.reload();
                 setRefresh((value) => value + 1);
               }}
             />
           </StaffOnly>
-        )}
-        <Disclosure
-          title="Seasonal scores"
-          subtitle="Pooled over verified weeks, using each week's observation of record"
-        >
-          {seasonal.error && (
-            <ErrorState message={seasonal.error} retry={seasonal.reload} />
-          )}
-          {seasonal.data ? (
-            <div style={{ display: "grid", gap: 16 }}>
-              {seasonal.data.observations && (
-                <p className="card-note">
-                  Observed rainfall:{" "}
-                  {Array.from(
-                    new Set(Object.values(seasonal.data.observations)),
-                  ).join(", ") || "none yet"}
-                  . Different observation products can change the scores.
-                </p>
-              )}
-              <ModelScope
-                shown={seasonal.data.model_id}
-                models={seasonal.data.models}
-                onChoose={setModel}
-              />
-              <SeasonalTable seasonal={seasonal.data} />
-            </div>
-          ) : (
-            <Skeleton height={140} />
-          )}
-        </Disclosure>
-        {unverified.length > 0 && (
-          <Disclosure
-            title={`Awaiting observations (${unverified.length})`}
-            subtitle="Tried every 3 hours"
-          >
-            <div className="table-wrap">
-              <table className="data">
-                <thead>
-                  <tr>
-                    <th>Valid period</th>
-                    <th>ECMWF run</th>
-                    <th>Observations expected from</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...overdue, ...waiting].map((run) => (
-                    <tr key={run.forecast_id}>
-                      <td className="strong">
-                        <Link href={`/forecasts?id=${run.forecast_id}`}>
-                          {validDays(run.valid_start, run.valid_end)}
-                        </Link>
-                      </td>
-                      <td>{day(run.initialization)}</td>
-                      <td>{readyOn(run)}</td>
-                      <td>
-                        <VerificationState run={run} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Disclosure>
         )}
         <HowToRead />
         <OtherModels />

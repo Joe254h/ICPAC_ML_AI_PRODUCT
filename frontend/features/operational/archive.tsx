@@ -24,7 +24,6 @@ import type {
   UpcomingForecast,
 } from "@/types/operational";
 import { OBSERVED_ANCHOR } from "@/features/operational/observed";
-import { ForecastVsObserved } from "@/features/operational/skill";
 import {
   NoForecast,
   VerificationState,
@@ -299,7 +298,6 @@ export default function Archive() {
             every week since 7 June, or wait for Sunday&apos;s run.
           </Notice>
         )}
-        <ForecastVsObserved />
         {weekly.length > 0 && (
           <Card
             title={`Weekly forecasts · ${shown.length} of ${weekly.length} week${weekly.length === 1 ? "" : "s"}`}

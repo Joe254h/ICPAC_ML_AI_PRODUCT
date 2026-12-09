@@ -58,7 +58,7 @@ test("a bulletin goes from draft to review, approval and publication", async ({
   await expect(page.getByText(/is this week's country focus/)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "About this forecast" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Products in progress" }),
   ).toHaveCount(0);
@@ -218,28 +218,27 @@ test("the model evidence keeps the refit and the pre-refit results apart", async
       name: "The refit against the pre-refit model",
     }),
   ).toBeVisible();
-  const tabs = page.getByRole("group", { name: "Section" });
-  await tabs.getByRole("button", { name: "Figures" }).click();
+  const tabs = page.getByRole("combobox", { name: "Section" });
+  await tabs.selectOption({ label: "Figures" });
   const figure = page.getByRole("img", { name: "RMSE by country" });
   await expect(figure).toBeVisible();
   await expect
     .poll(() => figure.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(300);
-  await tabs.getByRole("button", { name: "ECMWF ensemble" }).click();
+  await tabs.selectOption({ label: "ECMWF ensemble" });
   await expect(page.getByText("6.773 mm/week")).toBeVisible();
   await expect(page.getByText(/No Brier skill score is given/)).toBeVisible();
   // The pre-refit model's independent test is one switch away, kept in the address.
   await page
-    .getByRole("group", { name: "Model" })
-    .getByRole("button", { name: "Pre-refit model, 2005–2019" })
-    .click();
+    .getByRole("combobox", { name: "Model" })
+    .selectOption({ label: "Pre-refit model, 2005–2019" });
   await expect(page).toHaveURL(/set=prerefit/);
-  await tabs.getByRole("button", { name: "Overview" }).click();
+  await tabs.selectOption({ label: "Overview" });
   await expect(
     page.getByRole("cell", { name: "15.204" }).first(),
   ).toBeVisible();
-  await expect(tabs.getByRole("button", { name: "Figures" })).toHaveCount(0);
-  await tabs.getByRole("button", { name: "Rainfall events" }).click();
+  await expect(tabs.locator("option", { hasText: /^Figures$/ })).toHaveCount(0);
+  await tabs.selectOption({ label: "Rainfall events" });
   await expect(page.getByRole("columnheader", { name: "POD" })).toBeVisible();
   await page.goto("/verification");
   await expect(

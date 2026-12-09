@@ -100,7 +100,7 @@ def test_conversations_cannot_be_listed_read_continued_archived_or_deleted_by_ot
     assert client.post(f"/chat/sessions/{mine['id']}/archive").status_code == 200
     assert len(client.get("/chat/sessions?archived=true").json()) == 1
     assert client.delete(f"/chat/sessions/{mine['id']}").status_code == 204
-    monkeypatch.setattr(agent, "chat_model", lambda: None)
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: None)
     answer = client.post("/chat", json={"message": "Hello"})
     assert answer.status_code == 200
     assert repo.get("chat_session", answer.json()["session_id"])["owner"] == "Alice"
@@ -301,7 +301,7 @@ def test_public_chat_history_is_separate_from_other_visitors_and_staff(client, m
             ).status_code
             == 404
         )
-    monkeypatch.setattr(agent, "chat_model", lambda: None)
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: None)
     answer = client.post("/chat", json={"message": "Hello"})
     assert answer.status_code == 200
     assert repo.get("chat_session", answer.json()["session_id"])["owner"] == visitor_name("a" * 32)

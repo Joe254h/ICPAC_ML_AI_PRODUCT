@@ -175,7 +175,7 @@ class Copilot:
         fallback = None
         reason = None
         try:
-            model = agent.chat_model()
+            model = agent.chat_model(body.claude_model)
         except ValueError as exc:  # e.g. the Anthropic key is missing
             model, fallback = None, f"The language model is not configured ({exc})."
             reason = "no AI service is set up"

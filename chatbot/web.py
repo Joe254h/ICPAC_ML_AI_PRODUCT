@@ -65,7 +65,8 @@ def public_addresses(host: str, port: int) -> list[str]:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as exc:
         raise WebUnavailable(f"{host} could not be found") from exc
-    addresses = sorted({str(info[4][0]) for info in infos})
+    # IPv4 first: many hosting networks have no IPv6 route out.
+    addresses = sorted({str(info[4][0]) for info in infos}, key=lambda a: (":" in a, a))
     if not addresses or not all(_public(a) for a in addresses):
         raise WebUnavailable("Only public web pages can be read")
     return addresses
@@ -119,9 +120,55 @@ def check_url(url: str) -> str:
     return parts.geturl()
 
 
+def _proxy() -> str | None:
+    """The environment's HTTPS proxy, where the service's network requires one."""
+    for name in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
+        if os.getenv(name):
+            return os.environ[name]
+    return None
+
+
+def _via_proxy(url: str, params=None) -> httpx.Response:
+    """The same GET through the environment's proxy, for networks that reach the web only
+    that way. The host is checked first: it must resolve to public addresses only."""
+    with httpx.Client(
+        timeout=TIMEOUT,
+        proxy=_proxy(),
+        trust_env=False,
+        follow_redirects=False,
+        headers={"User-Agent": AGENT, "Accept-Language": "en"},
+    ) as session:
+        for _ in range(4):
+            url = check_url(url)
+            parts = urlsplit(url)
+            public_addresses(parts.hostname or "", parts.port or 443)
+            response = session.get(url, params=params)
+            if response.is_redirect and "location" in response.headers:
+                url, params = urljoin(url, response.headers["location"]), None
+                continue
+            return response
+    raise WebUnavailable("The page redirects too many times")
+
+
 def get(url: str, session: httpx.Client | None = None, params=None) -> httpx.Response:
     """GET a public page, following up to three redirects, each checked; at most
-    MAX_BYTES are read."""
+    MAX_BYTES are read. Where the direct connection fails and the environment names a
+    proxy, the page is fetched through it (the host checked the same way)."""
+    try:
+        return _direct(url, session, params)
+    except WebUnavailable as exc:
+        if _proxy() is None or "could not be reached" not in str(exc):
+            raise
+        try:
+            return _via_proxy(url, params)
+        except httpx.HTTPError as proxied:
+            raise WebUnavailable(
+                f"The page could not be reached, directly or through the proxy "
+                f"({type(proxied).__name__}: {proxied})"
+            ) from proxied
+
+
+def _direct(url: str, session: httpx.Client | None = None, params=None) -> httpx.Response:
     own = session is None
     session = session or client()
     try:
@@ -144,7 +191,10 @@ def get(url: str, session: httpx.Client | None = None, params=None) -> httpx.Res
                 )
         raise WebUnavailable("The page redirects too many times")
     except httpx.HTTPError as exc:
-        raise WebUnavailable(f"The page could not be reached ({type(exc).__name__})") from exc
+        detail = str(exc).strip()[:160]
+        raise WebUnavailable(
+            f"The page could not be reached ({type(exc).__name__}{': ' + detail if detail else ''})"
+        ) from exc
     finally:
         if own:
             session.close()
@@ -306,3 +356,21 @@ def _brave(query: str, key: str, count: int) -> dict[str, Any]:
     if response.status_code >= 400:
         raise WebUnavailable(f"The web search refused the request ({response.status_code})")
     return response.json()
+
+
+def check() -> dict[str, Any]:
+    """Whether each lookup works from here: a Wikipedia summary and a web search, with the
+    error in words where one fails (the system page shows it)."""
+    results: dict[str, Any] = {"enabled": enabled(), "proxy": bool(_proxy())}
+    for name, call in (
+        ("wikipedia", lambda: wikipedia("Nairobi")),
+        ("search", lambda: search("ICPAC weekly forecast", 1)),
+    ):
+        try:
+            call()
+            results[name] = {"status": "ok"}
+        except WebUnavailable as exc:
+            results[name] = {"status": "failed", "reason": str(exc)}
+        except Exception as exc:  # anything else, in words, for the person checking
+            results[name] = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
+    return results

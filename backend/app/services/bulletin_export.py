@@ -287,12 +287,6 @@ class WeeklyHTMLExporter:
                 + "".join(f"<p>{p}</p>" for p in _paragraphs(note))
                 + "</section>"
             )
-        if about := sections.get("about"):
-            body.append(
-                '<section class="card about"><h2>About this forecast</h2>'
-                + "".join(f"<p>{p}</p>" for p in _paragraphs(about))
-                + "</section>"
-            )
         pending = [s for s in facts["sections"] if s.get("missing_dependency")]
         if pending:
             body.append(

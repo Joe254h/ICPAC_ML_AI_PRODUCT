@@ -183,6 +183,13 @@ def install(app: FastAPI, dependency):
             id, action, body.model_copy(update={"actor": acting_name(user, body.actor)})
         )
 
+    @app.get("/chat/models")
+    def chat_models() -> dict:
+        """The Claude models a forecaster may pick for the Copilot, and the default."""
+        from chatbot import agent
+
+        return agent.claude_choices()
+
     @app.post("/chat", dependencies=[Depends(chat_slot)])
     def chat(
         body: ChatRequest, platform=Depends(dependency), user: Principal = Depends(require_chat)

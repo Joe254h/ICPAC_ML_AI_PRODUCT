@@ -205,15 +205,6 @@ function Body({ detail }: { detail: ForecastDetail }) {
             )}
           </Card>
         ))}
-      {get("about") && (
-        <Card title="About this forecast">
-          {get("about")?.text.map((text, i) => (
-            <p key={i} style={{ margin: "0 0 8px" }}>
-              <Rich text={text} lead={get("about")?.leads?.[i]} />
-            </p>
-          ))}
-        </Card>
-      )}
       {pending.length > 0 && (
         <Card
           eyebrow="Coming soon"

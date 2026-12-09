@@ -296,11 +296,13 @@ export function Skeleton({
 
 export type TabOption<T extends string> = {
   value: T;
-  label: React.ReactNode;
+  label: string;
   disabled?: boolean;
   title?: string;
 };
 
+/** A choice between views, shown as a labelled dropdown everywhere in the app, so any
+ * view, layer, period or country can be picked from one list. */
 export function Tabs<T extends string>({
   options,
   value,
@@ -313,20 +315,27 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div className="tabs" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          disabled={option.disabled}
-          title={option.title}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <label className="view-select">
+      <span>{label}</span>
+      <select
+        className="select"
+        value={value}
+        aria-label={label}
+        onChange={(event) => onChange(event.target.value as T)}
+      >
+        {options.map((option) => (
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            title={option.title}
+          >
+            {option.label}
+            {option.disabled && option.title ? ` (${option.title})` : ""}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

@@ -1,7 +1,6 @@
 "use client";
 /** Rainfall monitoring: observed rainfall of the latest dekad from CHIRPS, TAMSAT, ARC 2.0,
  * RFE 2.0 or GPM IMERG, by country. */
-import { ForecastVsObserved } from "@/features/operational/skill";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -449,22 +448,21 @@ export default function Monitoring() {
           }
         />
         <div className="source-bar">
-          <div
-            className="segmented light"
-            role="group"
-            aria-label="Rainfall estimate"
-          >
-            {ORDER.map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={source === key}
-                onClick={() => choose(key)}
-              >
-                {SOURCES[key].name}
-              </button>
-            ))}
-          </div>
+          <label className="view-select">
+            <span>Rainfall estimate</span>
+            <select
+              className="select"
+              aria-label="Rainfall estimate"
+              value={source}
+              onChange={(event) => choose(event.target.value as Source)}
+            >
+              {ORDER.map((key) => (
+                <option key={key} value={key}>
+                  {SOURCES[key].name}
+                </option>
+              ))}
+            </select>
+          </label>
           {dekad && (
             <p className="source-bar-note">
               Latest dekad {period(dekad.start, dekad.end)} ·{" "}
@@ -514,7 +512,6 @@ export default function Monitoring() {
             estimates={estimates.data}
           />
         )}
-        <ForecastVsObserved />
       </div>
     </div>
   );
