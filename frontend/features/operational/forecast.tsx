@@ -39,10 +39,8 @@ import {
   NoForecast,
   ProductStatusList,
   ProvenanceList,
-  VerificationSummary,
   forecastFacts,
   laterModel,
-  layersOf,
   methodName,
   primaryOf,
   useForecast,
@@ -216,7 +214,6 @@ function Body({
   detail: ForecastDetail;
   onIssued: () => void;
 }) {
-  const layers = layersOf(detail);
   const primary = primaryOf(detail);
   const [mapLayer, setMapLayer] = useState<Variant>(primary);
   const bulletin = useApi<BulletinStatus>(
@@ -301,12 +298,7 @@ function Body({
             hint={`of the ${detail.interpretation.anomaly.period} normal for this time of year (${num(detail.interpretation.anomaly.normal_mm)} mm)`}
           />
         )}
-        <Stat
-          label="Week-2 total · raw ECMWF"
-          value={num(means.raw)}
-          unit="mm"
-          hint="Before correction, averaged over the 11 countries"
-        />
+
         <Stat
           label="Wettest country"
           value={wettest?.country ?? "—"}
@@ -337,16 +329,10 @@ function Body({
       >
         <CountryTable
           rows={detail.countries}
-          layers={layers}
+          layers={[primary]}
           forecastId={detail.forecast_id}
         />
       </Card>
-      <Card title="Verification">
-        <VerificationSummary detail={detail} />
-      </Card>
-      <Disclosure title="Forecast products" subtitle="The layers">
-        <ProductStatusList detail={detail} />
-      </Disclosure>
       <Disclosure title="Downloads" subtitle="NetCDF, spreadsheet, maps">
         <Downloads detail={detail} />
       </Disclosure>
@@ -370,6 +356,10 @@ function Body({
             </ul>
           </div>
         )}
+        <div>
+          <h3>Forecast layers</h3>
+          <ProductStatusList detail={detail} />
+        </div>
         <div>
           <h3>Method</h3>
           <ProvenanceList detail={detail} />

@@ -220,7 +220,9 @@ test("past weeks are forecast and verified, and the correlation map appears", as
     await expect(others.filter({ hasText: name }).first()).toContainText(" mm");
   // This week's forecast is still the current one.
   await page.goto("/forecasts");
-  await expect(page.getByText("Not verified yet.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What fell that week" }),
+  ).toBeVisible();
   // It says when its comparison with the observed rainfall comes, and links to the
   // newest verified week's.
   const pending = page.locator("section.card").filter({
@@ -268,10 +270,12 @@ test("past weeks are forecast and verified, and the correlation map appears", as
   await expect(
     observed.getByRole("columnheader", { name: "Observed mean" }),
   ).toBeVisible();
+  // The week's chance of a wet week sits in a closed section for forecasters.
+  const chances = await unfold(page, /For forecasters: chance of a wet week/);
   await expect(
-    observed.getByRole("img", { name: /Reliability diagram/ }),
+    chances.getByRole("img", { name: /Reliability diagram/ }),
   ).toBeVisible();
-  await expect(observed.getByRole("img", { name: /ROC curve/ })).toBeVisible();
+  await expect(chances.getByRole("img", { name: /ROC curve/ })).toBeVisible();
   if (process.env.SCREENSHOTS)
     await observed.screenshot({
       path: `${process.env.SCREENSHOTS}/observed.png`,
@@ -351,7 +355,7 @@ test("the latest forecast shows its layers, maps and countries", async ({
     "Weekly Forecast for",
   );
   await expect(page.getByText("ECMWF ensemble + MBC").first()).toBeVisible();
-  const products = await unfold(page, "Forecast products");
+  const products = await unfold(page, "How this forecast was made");
   await expect(products.getByText("Available", { exact: true })).toHaveCount(2);
   await expect(products.getByText("In progress", { exact: true })).toHaveCount(
     1,
@@ -365,7 +369,10 @@ test("the latest forecast shows its layers, maps and countries", async ({
   await expect(
     page.locator("tbody tr").filter({ hasText: "Kenya" }).first(),
   ).toBeVisible();
-  await expect(page.getByText("Not verified yet.")).toBeVisible();
+  // Not verified yet: the page says when the observed rainfall comes.
+  await expect(
+    page.getByRole("heading", { name: "What fell that week" }),
+  ).toBeVisible();
 });
 
 test("the hybrid layer says what it still needs", async ({ page }) => {

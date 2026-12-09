@@ -5,7 +5,7 @@
  * when it will be, and links to the newest week that is. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, MapFigure, Notice, Tabs } from "@/components/ui";
+import { Card, Disclosure, MapFigure, Notice, Tabs } from "@/components/ui";
 import { SERIES, day, num, signed, validDays } from "@/lib/format";
 import { useApi } from "@/services/hooks";
 import type {
@@ -380,11 +380,16 @@ export default function ObservedComparison({
       <p className="muted-line" style={{ maxWidth: "none" }}>
         mm over the 11 member states; bias above 0: forecast too wet.
       </p>
-      <WeekChances
-        forecastId={detail.forecast_id}
-        layer={layer}
-        source={shown.source}
-      />
+      <Disclosure
+        title="For forecasters: chance of a wet week"
+        subtitle="Reliability, ROC and Brier skill of this one week; pooled scores are on the Verification page"
+      >
+        <WeekChances
+          forecastId={detail.forecast_id}
+          layer={layer}
+          source={shown.source}
+        />
+      </Disclosure>
       {compared.data && compared.data.some((c) => c.status !== "available") && (
         <Notice title="Not every observation is in yet.">
           {compared.data
