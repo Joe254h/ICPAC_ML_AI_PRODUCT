@@ -521,3 +521,12 @@ test("the climatology tab shows the normal for the week and each country against
     page.getByRole("img", { name: /below, near or above normal/ }),
   ).toBeVisible();
 });
+
+test("the rainfall maps carry one line for the area chosen", async ({
+  page,
+}) => {
+  await page.goto("/maps/rainfall");
+  await expect(page.locator(".maps-line")).toContainText("Over Eastern Africa");
+  await page.getByLabel("Area").selectOption("Kenya");
+  await expect(page.locator(".maps-line")).toContainText("Over Kenya");
+});

@@ -52,6 +52,11 @@ const METRICS: Record<string, { title: string; text: string }> = {
 function RainfallMaps({ detail }: { detail: ForecastDetail }) {
   const layers = layersOf(detail);
   const [country, setCountry] = useState("");
+  // One line under the maps for the area chosen, worded by the AI service from the
+  // forecast's own numbers (checked), else computed.
+  const line = useApi<{ text: string; by: string }>(
+    `/forecasts/${detail.forecast_id}/maps/explanation${country ? `?country=${encodeURIComponent(country)}` : ""}`,
+  );
   return (
     <>
       <PageBanner
@@ -113,6 +118,14 @@ function RainfallMaps({ detail }: { detail: ForecastDetail }) {
           ),
         )}
       </div>
+      {line.data?.text && (
+        <p
+          className="maps-line"
+          style={{ margin: "4px 0 0", fontSize: 17, lineHeight: 1.55 }}
+        >
+          {line.data.text}
+        </p>
+      )}
     </>
   );
 }
