@@ -8,6 +8,7 @@ import Chart from "@/components/chart";
 import { Card, Disclosure, Notice, Skeleton, Tabs } from "@/components/ui";
 import { SERIES, day, num, signed } from "@/lib/format";
 import { useApi } from "@/services/hooks";
+import { COUNTRIES } from "@/features/routes";
 import type {
   Metrics,
   VerifiedWeek,
@@ -806,6 +807,135 @@ export function monitoredWeeks(weeks: VerifiedWeek[]): MonitoredWeek[] {
     });
 }
 
+/** East Africa's rainfall seasons, by the months they cover. */
+export const SEASONS = [
+  { key: "MAM", months: [3, 4, 5], name: "March–May (long rains, Gu, Belg)" },
+  {
+    key: "JJAS",
+    months: [6, 7, 8, 9],
+    name: "June–September (Kiremt, summer rains)",
+  },
+  {
+    key: "OND",
+    months: [10, 11, 12],
+    name: "October–December (short rains, Deyr, Vuli)",
+  },
+  {
+    key: "DJF",
+    months: [12, 1, 2],
+    name: "December–February (Bega; wet season in Tanzania and Burundi)",
+  },
+] as const;
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The season-year a date's month falls in (December counts towards the next DJF). */
+function seasonYear(key: string, year: number, month: number): number {
+  return key === "DJF" && month === 12 ? year + 1 : year;
+}
+
+/** The periods the weeks can be narrowed to: every week, each season and each month held. */
+export function periodOptions(
+  starts: string[],
+): { value: string; label: string }[] {
+  const months = new Set<string>();
+  const seasons = new Set<string>();
+  for (const start of starts) {
+    const year = Number(start.slice(0, 4));
+    const month = Number(start.slice(5, 7));
+    months.add(start.slice(0, 7));
+    for (const s of SEASONS)
+      if ((s.months as readonly number[]).includes(month))
+        seasons.add(`${s.key}:${seasonYear(s.key, year, month)}`);
+  }
+  const seasonOptions = SEASONS.flatMap((s) =>
+    [...seasons]
+      .filter((v) => v.startsWith(`${s.key}:`))
+      .sort()
+      .map((v) => ({
+        value: `s:${v}`,
+        label: `${s.key} ${v.split(":")[1]}: ${s.name}`,
+      })),
+  );
+  const monthOptions = [...months].sort().map((ym) => ({
+    value: `m:${ym}`,
+    label: `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`,
+  }));
+  return [
+    { value: "all", label: "Every week" },
+    ...seasonOptions,
+    ...monthOptions,
+  ];
+}
+
+/** Whether a week starting on ``start`` belongs to the period chosen. */
+export function inPeriod(start: string, period: string): boolean {
+  if (period === "all") return true;
+  if (period.startsWith("m:")) return start.startsWith(period.slice(2));
+  const [key, y] = period.slice(2).split(":");
+  const season = SEASONS.find((s) => s.key === key);
+  const month = Number(start.slice(5, 7));
+  if (!season || !(season.months as readonly number[]).includes(month))
+    return false;
+  return seasonYear(key, Number(start.slice(0, 4)), month) === Number(y);
+}
+
+export type HistoryWeek = {
+  forecast_id: string;
+  valid_start: string;
+  issued_layer?: string;
+  chirps_observed_mean_mm?: number | null;
+  heavy_rain_observed_area_pct?: number | null;
+  heavy_rain_caught_pct?: number | null;
+  [key: string]: unknown;
+};
+
+/** One country's verified weeks (from the history endpoint) in the same shape as the
+ * region's: the issued and raw layers against CHIRPS. */
+export function countryWeeks(history: HistoryWeek[]): MonitoredWeek[] {
+  return history.map((h) => {
+    const issued = (h.issued_layer as Variant) || "mbc";
+    const layers: Partial<Record<Variant, Metrics>> = {};
+    for (const layer of [issued, "raw"] as Variant[]) {
+      const f = h[`${layer}_forecast_mean_mm`];
+      if (typeof f !== "number") continue;
+      layers[layer] = {
+        mae: Number.NaN,
+        rmse: h[`${layer}_rmse_mm`] as number,
+        bias: h[`${layer}_bias_mm`] as number,
+        correlation: (h[`${layer}_correlation`] as number | null) ?? null,
+        sample_count: 0,
+        forecast_mean: f,
+        observed_mean: h.chirps_observed_mean_mm as number,
+      };
+    }
+    const observed: MonitoredWeek["observed"] = {};
+    if (typeof h.chirps_observed_mean_mm === "number")
+      observed.chirps = h.chirps_observed_mean_mm;
+    return {
+      forecast_id: h.forecast_id,
+      valid_start: h.valid_start,
+      layer: issued,
+      forecast: layers[issued]?.forecast_mean ?? null,
+      observed,
+      scores: Object.keys(layers).length ? { chirps: layers } : {},
+    };
+  });
+}
+
 /** Too wet, about right or too dry against CHIRPS (else the first estimate held): about
  * right within 20% of the observed amount, or 1 mm where little fell. */
 export function verdict(week: MonitoredWeek): {
@@ -827,7 +957,7 @@ const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
     value: "rainfall",
     label: "Rainfall",
     axis: "mm / week",
-    help: "The region's Week-2 rainfall: the issued forecast beside the four estimates of what fell.",
+    help: "Week-2 rainfall (the area mean): the issued forecast beside the four estimates of what fell.",
   },
   {
     value: "rmse",
@@ -861,15 +991,32 @@ const VIEWS: { value: View; label: string; axis: string; help: string }[] = [
 export function ForecastVsObserved() {
   const result = useApi<VerifiedWeek[]>("/verification/weeks");
   const [view, setView] = useState<View>("rainfall");
-  const history = useApi<{
-    weeks: {
-      forecast_id: string;
-      heavy_rain_observed_area_pct?: number | null;
-      heavy_rain_caught_pct?: number | null;
-    }[];
-  }>(view === "heavy" ? "/verification/history" : null);
+  const [area, setArea] = useState<string>("region");
+  const [period, setPeriod] = useState<string>("all");
+  const country = area === "region" ? null : area;
+  const history = useApi<{ weeks: HistoryWeek[] }>(
+    view === "heavy" || country
+      ? `/verification/history${country ? `?country=${encodeURIComponent(country)}` : ""}`
+      : null,
+  );
   const [source, setSource] = useState<Observer>("chirps");
-  const weeks = useMemo(() => monitoredWeeks(result.data ?? []), [result.data]);
+  const all = useMemo(
+    () =>
+      country
+        ? countryWeeks(history.data?.weeks ?? [])
+        : monitoredWeeks(result.data ?? []),
+    [country, history.data, result.data],
+  );
+  const periods = useMemo(
+    () => periodOptions(all.map((w) => w.valid_start)),
+    [all],
+  );
+  const chosen = periods.some((p) => p.value === period) ? period : "all";
+  const weeks = useMemo(
+    () => all.filter((w) => inPeriod(w.valid_start, chosen)),
+    [all, chosen],
+  );
+  const shownSource: Observer = country ? "chirps" : source;
   const option = useMemo(() => {
     const heavy = new Map(
       (history.data?.weeks ?? []).map((w) => [w.forecast_id, w]),
@@ -901,22 +1048,22 @@ export function ForecastVsObserved() {
             },
           ]
         : scored
-          ? LAYERS.filter((l) => weeks.some((w) => w.scores[source]?.[l])).map(
-              (l) => ({
-                name: SERIES[l].label,
-                type: "line" as const,
-                connectNulls: false,
-                data: weeks.map((w) => {
-                  const m = w.scores[source]?.[l];
-                  return m
-                    ? (m[view as "rmse" | "bias" | "correlation"] ?? null)
-                    : null;
-                }),
-                lineStyle: { width: l === "hybrid" ? 3 : 2, color: COLOURS[l] },
-                itemStyle: { color: COLOURS[l] },
-                symbolSize: 7,
+          ? LAYERS.filter((l) =>
+              weeks.some((w) => w.scores[shownSource]?.[l]),
+            ).map((l) => ({
+              name: SERIES[l].label,
+              type: "line" as const,
+              connectNulls: false,
+              data: weeks.map((w) => {
+                const m = w.scores[shownSource]?.[l];
+                return m
+                  ? (m[view as "rmse" | "bias" | "correlation"] ?? null)
+                  : null;
               }),
-            )
+              lineStyle: { width: l === "hybrid" ? 3 : 2, color: COLOURS[l] },
+              itemStyle: { color: COLOURS[l] },
+              symbolSize: 7,
+            }))
           : [
               {
                 name: "This forecast",
@@ -967,7 +1114,7 @@ export function ForecastVsObserved() {
       },
       series,
     };
-  }, [weeks, view, source, history.data]);
+  }, [weeks, view, shownSource, history.data]);
   const counts = { "Too wet": 0, "About right": 0, "Too dry": 0 };
   for (const w of weeks) {
     const { word } = verdict(w);
@@ -979,8 +1126,45 @@ export function ForecastVsObserved() {
       title="Model performance against the observations"
       subtitle="Every verified week since the archive began, as a time series"
     >
-      {result.loading && !weeks.length && <Skeleton height={300} />}
-      {!result.loading && !weeks.length && (
+      <div className="evidence-controls">
+        <Tabs
+          label="Area"
+          value={area}
+          onChange={setArea}
+          options={[
+            { value: "region", label: "Whole region (11 countries)" },
+            ...COUNTRIES.map((c) => ({ value: c, label: c })),
+          ]}
+        />
+        <Tabs
+          label="Period"
+          value={chosen}
+          onChange={setPeriod}
+          options={periods}
+        />
+        <Tabs
+          label="What to show"
+          value={view}
+          onChange={setView}
+          options={VIEWS}
+        />
+        {view !== "rainfall" && view !== "heavy" && !country && (
+          <Tabs
+            label="Observed by"
+            value={source}
+            onChange={setSource}
+            options={OBSERVERS.map((o) => ({
+              value: o.source,
+              label: o.name,
+              disabled: !weeks.some((w) => w.scores[o.source]),
+            }))}
+          />
+        )}
+      </div>
+      {(result.loading || history.loading) && !weeks.length && (
+        <Skeleton height={300} />
+      )}
+      {!result.loading && !history.loading && !weeks.length && (
         <Notice title="No week verified yet.">
           Each week is checked about two days after it ends.
         </Notice>
@@ -988,31 +1172,11 @@ export function ForecastVsObserved() {
       {weeks.length > 0 && (
         <>
           <p style={{ margin: "0 0 12px", fontSize: 17 }}>
-            Over {weeks.length} verified week{weeks.length === 1 ? "" : "s"}{" "}
-            since {day(weeks[0].valid_start)}, the forecast was about right in{" "}
-            {counts["About right"]}, too wet in {counts["Too wet"]} and too dry
-            in {counts["Too dry"]}.
+            {country ?? "Whole region"}: over {weeks.length} verified week
+            {weeks.length === 1 ? "" : "s"} from {day(weeks[0].valid_start)},
+            the forecast was about right in {counts["About right"]}, too wet in{" "}
+            {counts["Too wet"]} and too dry in {counts["Too dry"]}.
           </p>
-          <div className="evidence-controls">
-            <Tabs
-              label="What to show"
-              value={view}
-              onChange={setView}
-              options={VIEWS}
-            />
-            {view !== "rainfall" && view !== "heavy" && (
-              <Tabs
-                label="Observed by"
-                value={source}
-                onChange={setSource}
-                options={OBSERVERS.map((o) => ({
-                  value: o.source,
-                  label: o.name,
-                  disabled: !weeks.some((w) => w.scores[o.source]),
-                }))}
-              />
-            )}
-          </div>
           <p className="muted-line" style={{ maxWidth: "none" }}>
             {help}
           </p>
@@ -1021,7 +1185,10 @@ export function ForecastVsObserved() {
             height={320}
             label="Model performance per week since the archive began (values in the table below)"
           />
-          <Disclosure title="Week by week" subtitle="Region mean, mm">
+          <Disclosure
+            title="Week by week"
+            subtitle={`${country ?? "Region"} mean, mm`}
+          >
             <div className="table-wrap">
               <table className="data">
                 <thead>

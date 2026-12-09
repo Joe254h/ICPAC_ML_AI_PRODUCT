@@ -130,8 +130,8 @@ test("rainfall monitoring shows the newest dekad of all five estimates", async (
     page.getByRole("heading", { name: "Percent of normal" }),
   ).toBeVisible();
   // TAMSAT, ARC 2.0, RFE 2.0 and GPM IMERG are one switch away, compared with CHIRPS.
-  const estimate = page.getByRole("group", { name: "Rainfall estimate" });
-  await estimate.getByRole("button", { name: "TAMSAT" }).click();
+  const estimate = page.getByRole("combobox", { name: "Rainfall estimate" });
+  await estimate.selectOption({ label: "TAMSAT" });
   await expect(page).toHaveURL(/source=tamsat/);
   await expect(page.getByText(/TAMSAT v3\.1/).first()).toBeVisible();
   await expect(
@@ -146,7 +146,7 @@ test("rainfall monitoring shows the newest dekad of all five estimates", async (
     await expect(
       compare.locator("tbody tr").filter({ hasText: name }),
     ).toContainText("%");
-  await estimate.getByRole("button", { name: "GPM IMERG" }).click();
+  await estimate.selectOption({ label: "GPM IMERG" });
   await expect(page).toHaveURL(/source=imerg/);
   await expect(
     page.getByText(/IMERG Late Run daily totals/).first(),
@@ -186,8 +186,9 @@ test("past weeks are forecast and verified, and the correlation map appears", as
   ).toBeVisible();
   const stat = page.locator(".stat").filter({ hasText: "Verified forecasts" });
   await expect(stat.locator(".value")).toHaveText("4");
-  await unfold(page, "Seasonal scores");
-  await expect(page.getByRole("cell", { name: /SON/ }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Model performance since June" }),
+  ).toBeVisible();
   // The regional mean with the scores' 95% intervals, and the ensemble's reliability
   // diagram and ROC curve from the members' probabilities, each folded away.
   const means = await unfold(page, /Regional mean and scores/);
@@ -280,7 +281,9 @@ test("past weeks are forecast and verified, and the correlation map appears", as
     await observed.screenshot({
       path: `${process.env.SCREENSHOTS}/observed.png`,
     });
-  await observed.getByRole("button", { name: "ARC 2.0" }).click();
+  await observed
+    .getByRole("combobox", { name: "Observed rainfall" })
+    .selectOption({ label: "ARC 2.0" });
   await expect(
     observed.getByRole("img", { name: /Rainfall observed by ARC 2\.0/ }),
   ).toBeVisible({ timeout: 60_000 });

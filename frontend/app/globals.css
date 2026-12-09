@@ -1035,6 +1035,31 @@ table.data .strong {
 }
 
 /* tabs / segmented */
+.view-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.view-select span {
+  font: 500 13px var(--font-body);
+  color: var(--muted);
+}
+.view-select select {
+  font: 500 14px var(--font-body);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 7px 34px 7px 12px;
+  min-height: 38px;
+  background-color: var(--surface);
+  max-width: 100%;
+}
+.view-select select:focus {
+  border-color: var(--action-light);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(25, 117, 75, 0.14);
+}
 .tabs {
   display: inline-flex;
   flex-wrap: wrap;
