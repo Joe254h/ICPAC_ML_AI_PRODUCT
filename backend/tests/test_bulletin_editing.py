@@ -88,7 +88,7 @@ class Translator:
 def test_a_draft_is_translated_and_its_figures_are_checked(env, fast_maps, monkeypatch):
     first = draft(env)
     translator = Translator()
-    monkeypatch.setattr(agent, "chat_model", lambda: translator)
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: translator)
     response = env.client.post(f"/bulletins/{first['id']}/translate", json={"language": "sw"})
     assert response.status_code == 200, response.text
     record = response.json()
@@ -109,12 +109,12 @@ def test_a_draft_is_translated_and_its_figures_are_checked(env, fast_maps, monke
         def respond(self, system, transcript, tools):
             raise httpx.ReadTimeout("slow")
 
-    monkeypatch.setattr(agent, "chat_model", lambda: Slow())
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: Slow())
     slow = env.client.post(f"/bulletins/{first['id']}/translate", json={"language": "fr"})
     assert slow.status_code == 422
     assert "took too long" in slow.json()["detail"] and "Nothing was saved" in slow.json()["detail"]
     # A translation that changes a figure is not saved.
-    monkeypatch.setattr(agent, "chat_model", lambda: Translator(keep_figures=False))
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: Translator(keep_figures=False))
     refused = env.client.post(f"/bulletins/{record['id']}/translate", json={"language": "am"})
     assert refused.status_code == 422
     assert "did not keep the bulletin's figures" in refused.json()["detail"]
@@ -130,7 +130,7 @@ def test_a_translation_runs_in_the_background_and_the_page_follows_it(env, fast_
     import time
 
     first = draft(env)
-    monkeypatch.setattr(agent, "chat_model", lambda: Translator())
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: Translator())
     job = env.client.post(f"/bulletins/{first['id']}/translations", json={"language": "sw"})
     assert job.status_code == 200, job.text
     job_id = job.json()["id"]
@@ -160,7 +160,7 @@ def test_background_translations_are_deduplicated_and_bounded(env, fast_maps, mo
             assert release.wait(10)
             return super().respond(system, transcript, tools)
 
-    monkeypatch.setattr(agent, "chat_model", lambda: Waiting())
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: Waiting())
     url = f"/bulletins/{first['id']}/translations"
     jobs = []
     try:
@@ -191,7 +191,7 @@ def test_background_translations_are_deduplicated_and_bounded(env, fast_maps, mo
 def test_a_translation_keeps_its_language_and_the_copilot_shows_it(env, fast_maps, monkeypatch):
     first = draft(env)
     translator = Translator()
-    monkeypatch.setattr(agent, "chat_model", lambda: translator)
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: translator)
     swahili = env.client.post(f"/bulletins/{first['id']}/translate", json={"language": "sw"}).json()
     # A forecaster's later edit of the Kiswahili draft is still in Kiswahili.
     edited = env.client.post(
@@ -224,7 +224,7 @@ def test_a_draft_is_translated_into_any_language_named(env, fast_maps, monkeypat
     """Beyond the member-state shortcuts, a forecaster can name any language; English,
     digits and markup are refused."""
     first = draft(env)
-    monkeypatch.setattr(agent, "chat_model", lambda: Translator())
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: Translator())
     named = env.client.post(f"/bulletins/{first['id']}/translate", json={"language": "kikuyu"})
     assert named.status_code == 200, named.text
     assert named.json()["edited"]["language"] == "Kikuyu"

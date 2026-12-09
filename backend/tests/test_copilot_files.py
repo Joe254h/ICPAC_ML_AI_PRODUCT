@@ -209,7 +209,7 @@ def test_without_the_ai_a_question_about_a_file_shows_the_file(env, fast_maps, m
     from chatbot import agent
 
     run(env)
-    monkeypatch.setattr(agent, "chat_model", lambda: None)
+    monkeypatch.setattr(agent, "chat_model", lambda *_, **__: None)
     lines = "\n".join(f"Line {n}: rainfall at station {n} was normal." for n in range(400))
     note = env.client.post(
         "/chat/attachments?name=field-report.txt",
