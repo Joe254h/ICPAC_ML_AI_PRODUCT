@@ -287,28 +287,6 @@ function Body({
           unit="mm"
           hint="Averaged over the 11 countries"
         />
-        {detail.interpretation.anomaly?.status === "available" && (
-          <Stat
-            label="Compared with normal"
-            value={
-              detail.interpretation.anomaly.percent_of_normal != null
-                ? `${detail.interpretation.anomaly.percent_of_normal}%`
-                : `${num(detail.interpretation.anomaly.anomaly_mm)} mm`
-            }
-            hint={
-              <>
-                of the {detail.interpretation.anomaly.period} normal (
-                {num(detail.interpretation.anomaly.normal_mm)} mm) ·{" "}
-                <Link
-                  href={`/forecasts/climatology?id=${encodeURIComponent(detail.forecast_id)}`}
-                >
-                  See the climatology
-                </Link>
-              </>
-            }
-          />
-        )}
-
         <Stat
           label="Wettest country"
           value={wettest?.country ?? "—"}
