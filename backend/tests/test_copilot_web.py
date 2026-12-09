@@ -177,3 +177,29 @@ def test_web_lookups_can_be_switched_off(env, fast_maps, claude, monkeypatch):
 def test_an_unknown_answer_language_is_refused():
     with pytest.raises(ValueError):
         ChatRequest.model_validate({"message": "Habari", "language": "xx"})
+
+
+def test_a_blocked_direct_connection_falls_back_to_the_environment_proxy(monkeypatch):
+    import httpx
+
+    from chatbot import web
+
+    def blocked(url, session=None, params=None):
+        raise web.WebUnavailable("The page could not be reached (ConnectError: unreachable)")
+
+    monkeypatch.setattr(web, "_direct", blocked)
+    for name in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    try:
+        web.get("https://en.wikipedia.org/")
+    except web.WebUnavailable as exc:
+        assert "ConnectError" in str(exc)  # no proxy: the real reason, in words
+    else:
+        raise AssertionError("a blocked connection was reported as reached")
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
+    page = httpx.Response(200, text="ok", request=httpx.Request("GET", "https://x"))
+    monkeypatch.setattr(web, "_via_proxy", lambda url, params=None: page)
+    assert web.get("https://en.wikipedia.org/").text == "ok"
+    monkeypatch.setattr(web, "wikipedia", lambda q: {"title": q})
+    monkeypatch.setattr(web, "search", lambda q, n: [])
+    assert web.check()["wikipedia"] == {"status": "ok"} and web.check()["proxy"] is True

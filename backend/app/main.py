@@ -149,6 +149,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def health(p: Platform = Depends(platform)) -> dict:
         return system_health(p)
 
+    @app.get("/health/web")
+    def web_health() -> dict:
+        """Whether the Copilot's Wikipedia and web search work from this server."""
+        from chatbot import web
+
+        return web.check()
+
     @app.get("/config")
     def settings(p: Platform = Depends(platform)) -> dict:
         return {
