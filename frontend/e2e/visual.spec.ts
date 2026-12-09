@@ -20,7 +20,7 @@ test("working pages fit phones, tablets and desktop with readable Arabic and dar
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       if (path === "/verification")
         await expect(
-          page.getByRole("heading", { name: "Scores of every verified week" }),
+          page.getByRole("link", { name: "Model performance since June" }),
         ).toBeVisible();
       if (path === "/automations")
         await expect(
