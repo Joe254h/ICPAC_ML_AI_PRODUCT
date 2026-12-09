@@ -638,7 +638,7 @@ def correction_chart(inputs: BulletinInputs) -> bytes | None:
     layer = primary(inputs)
     series = [("raw", "ECMWF model (uncorrected)", "#2A78D6")]
     if any(r["mbc"] is not None for r in rows):
-        series.append(("mbc", "After the monthly correction", "#E0802F"))
+        series.append(("mbc", "After multiplicative bias correction (MBC)", "#E0802F"))
     series.append(("issued", f"This forecast ({LAYER_WORDS.get(layer, layer)})", "#1BAF7A"))
     figure = Figure(figsize=(8.0, 4.6), dpi=150)
     FigureCanvasAgg(figure)
@@ -720,7 +720,7 @@ def correction_lines(inputs: BulletinInputs) -> list[tuple[str, str]]:
             lines.append(
                 (
                     "Machine-learning step:",
-                    f" after the monthly correction, it made {size} changes; the largest is "
+                    f" after multiplicative bias correction (MBC), it made {size} changes; the largest is "
                     f"{abs(step):.1f} mm {'less' if step < 0 else 'more'} in {top['country']}.",
                 )
             )
@@ -859,18 +859,7 @@ def sections(inputs: BulletinInputs) -> list[dict[str, Any]]:
                 "map_country": focus.country,
             }
         )
-    # Two sections a deterministic, bias-corrected forecast needs: what the correction did,
-    # and how far the ensemble agrees (the first step towards probabilities).
-    if correction := correction_lines(inputs):
-        result.append(
-            {
-                "key": "correction",
-                "title": "Why This Forecast Differs from the ECMWF Model",
-                "extra": True,
-                **_paragraphs(correction),
-                "chart": "correction",
-            }
-        )
+    # How last week went and how far the ensemble agrees (the first step to probabilities).
     if last_week := last_week_lines(inputs):
         result.append(
             {

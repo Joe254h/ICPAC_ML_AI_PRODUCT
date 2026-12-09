@@ -67,20 +67,17 @@ def test_drafts_are_the_weekly_bulletin_of_the_latest_forecast(env, fast_maps, m
     assert "<strong>Decision-Support Note:</strong>" in text
     assert "<li><strong>Heavy rainfall (above 200 mm)</strong>" in text
     # The regional and the focus rainfall maps, and the correction chart.
-    assert text.count('<figure><img alt="') == 3
+    assert text.count('<figure><img alt="') == 2  # the map and the country map
     assert '<span class="tag">In progress</span>' not in text
     assert "<h2>Rainfall by Country</h2>" in text and "<h2>About this forecast</h2>" not in text
     assert "DRAFT - NOT APPROVED" in text and "SYNTHETIC" not in text
     # The method beside the run date is the issued layer's: a hybrid bulletin's label also
     # begins with "ECMWF ensemble + MBC", which made it say MBC.
     hybrid = "ECMWF ensemble + MBC + AI/ML" in draft["facts"]["label"].split(" · ")
-    # What the correction changed, and where the ensemble agrees on heavier rain.
+    # The bulletin no longer explains the correction (the forecast page's method does).
     keys = [s["key"] for s in draft["facts"]["sections"]]
-    assert "correction" in keys and keys.index("correction") < keys.index("about")
-    correction = next(s for s in draft["facts"]["sections"] if s["key"] == "correction")
-    assert correction["text"][0].startswith("Why it differs: In past years (2005–2021)")
-    assert correction["text"][-1].startswith("Which to use:")
-    assert "<h2>Why This Forecast Differs from the ECMWF Model</h2>" in text
+    assert "correction" not in keys
+    assert "Why This Forecast Differs" not in text
     assert ("Method: MBC<" in text) is not hybrid
     assert 'class="chip draft"' in text and "IGAD Climate Prediction and Applications" in text
     attachment = client.get(f"/bulletins/{draft['id']}/export").headers["content-disposition"]

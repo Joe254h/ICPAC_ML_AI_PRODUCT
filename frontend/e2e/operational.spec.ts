@@ -451,19 +451,18 @@ test("system status reports the downloaded input and the issued forecast", async
   await expect(row("Bulletin email")).toContainText("Healthy");
 });
 
-test("the weekly bulletin shows the correction figures on its page", async ({
+test("the weekly bulletin shows how last week went, not the correction", async ({
   page,
 }) => {
   await page.goto("/bulletin");
   await expect(
-    page.getByRole("heading", {
-      name: "Why This Forecast Differs from the ECMWF Model",
-      exact: true,
-    }),
+    page.getByRole("heading", { name: "How Last Week's Forecast Did" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/In past years \(2005–2021\) the ECMWF model/),
-  ).toBeVisible();
+    page.getByRole("heading", {
+      name: "Why This Forecast Differs from the ECMWF Model",
+    }),
+  ).toHaveCount(0);
   // The past weeks verified above: the bulletin says how the latest of them was forecast.
   await expect(
     page.getByRole("heading", {

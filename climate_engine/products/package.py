@@ -172,7 +172,7 @@ def method_description(
                 else f"Pre-refit model {version}: its 2022-2024 test scores describe reforecasts"
             )
             return (
-                "Hybrid residual-corrected forecast: ICPAC's monthly MBC (prior 500, cap 3, "
+                "Hybrid residual-corrected forecast: ICPAC's multiplicative bias correction, MBC (prior 500, cap 3, "
                 f"factors estimated on {years}) corrected by a CatBoost model of what MBC "
                 "still gets wrong, from 24 inputs (ensemble rainfall, location, season, MBC "
                 "and 17 atmospheric components); the forecast is "
