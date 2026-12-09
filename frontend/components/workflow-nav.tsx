@@ -14,6 +14,7 @@ import type { ForecastDetail } from "@/types/operational";
 
 const TABS = [
   { title: "Forecast", path: "/forecasts", context: true },
+  { title: "Climatology", path: "/forecasts/climatology", context: true },
   { title: "Countries", path: "/countries", context: true },
   { title: "Maps", path: "/maps/rainfall", context: true },
   { title: "Bulletin", path: "/bulletin", context: true },
@@ -32,7 +33,13 @@ export function showsProductBar(pathname: string): boolean {
 }
 
 function current(pathname: string, path: string): boolean {
-  if (path === "/forecasts") return pathname.startsWith("/forecasts");
+  if (path === "/forecasts")
+    return (
+      pathname.startsWith("/forecasts") &&
+      !pathname.startsWith("/forecasts/climatology")
+    );
+  if (path === "/forecasts/climatology")
+    return pathname.startsWith("/forecasts/climatology");
   if (path === "/countries") return pathname.startsWith("/countries");
   return pathname === path;
 }

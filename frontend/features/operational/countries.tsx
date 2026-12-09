@@ -25,7 +25,10 @@ function Body({ detail }: { detail: ForecastDetail }) {
       mean_mm: r[primary]?.mean_mm,
     })),
   );
-  const rows = [...totals.rows].sort((a, b) => b.volume_km3 - a.volume_km3);
+  const rows = [...totals.rows].sort((a, b) => b.mean_mm - a.mean_mm);
+  const highest = Math.max(
+    ...rows.map((r) => byCountry.get(r.country)?.[primary]?.max_mm ?? 0),
+  );
   return (
     <>
       <PageBanner
@@ -36,32 +39,22 @@ function Body({ detail }: { detail: ForecastDetail }) {
       />
       <div className="stats">
         <Stat
-          label="Total rain over the region"
-          value={`${num(totals.volume_km3, 0)}`}
-          unit="billion m³"
-          hint={`over the week, on ${num(totals.area_km2 / 1e6, 2)} million km²`}
-        />
-        <Stat
           label="Region average"
           value={num(totals.mean_mm)}
           unit="mm"
-          hint="the total spread evenly over the 11 countries"
+          hint="the 11 countries together, each counted by its size"
         />
         <Stat
-          label="Most rain by volume"
+          label="Wettest country"
           value={rows[0]?.country ?? "—"}
-          hint={
-            rows[0]
-              ? `${num(rows[0].share_pct, 0)}% of the region's rain`
-              : undefined
-          }
+          hint={rows[0] ? `${num(rows[0].mean_mm)} mm on average` : undefined}
           tone="amber"
         />
       </div>
       <CountryCards detail={detail} />
       <Card
-        title="How the countries add up to the region"
-        subtitle={`${SERIES[primary].label}: each country's average depth of rain, and the volume it makes over the country's area. The volumes add up to the region's total.`}
+        title="The countries and the region"
+        subtitle={`${SERIES[primary].label}, Week-2 total`}
       >
         <div className="table-wrap">
           <table className="data">
@@ -70,8 +63,6 @@ function Body({ detail }: { detail: ForecastDetail }) {
                 <th>Country</th>
                 <th className="num">Average (mm)</th>
                 <th className="num">Highest locally (mm)</th>
-                <th className="num">Area (thousand km²)</th>
-                <th className="num">Rain over the week (billion m³)</th>
                 <th className="num">Share of the region&apos;s rain</th>
               </tr>
             </thead>
@@ -83,26 +74,24 @@ function Body({ detail }: { detail: ForecastDetail }) {
                   <td className="num">
                     {num(byCountry.get(row.country)?.[primary]?.max_mm, 0)}
                   </td>
-                  <td className="num">{num(row.area_km2 / 1000, 0)}</td>
-                  <td className="num">{num(row.volume_km3, 1)}</td>
                   <td className="num">{num(row.share_pct, 0)}%</td>
                 </tr>
               ))}
               <tr>
                 <td className="strong">All 11 member states</td>
                 <td className="num strong">{num(totals.mean_mm)}</td>
-                <td className="num">—</td>
-                <td className="num strong">{num(totals.area_km2 / 1000, 0)}</td>
-                <td className="num strong">{num(totals.volume_km3, 1)}</td>
+                <td className="num">{num(highest, 0)}</td>
                 <td className="num strong">100%</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p className="muted-line" style={{ maxWidth: "none" }}>
-          Region average = total volume ÷ total area. Large dry countries
-          (Sudan, Ethiopia&apos;s lowlands, Somalia) pull it below the wet
-          countries&apos; averages. 1 mm over 1 km² is 1,000 m³ of water.
+          The region average counts each country by its size, so large, mostly
+          dry Sudan weighs more than small, wet Burundi: that is why it sits
+          below the wet countries&apos; averages. Share: the part of all the
+          rain over the region that falls in each country; the shares add up to
+          100%.
         </p>
       </Card>
     </>

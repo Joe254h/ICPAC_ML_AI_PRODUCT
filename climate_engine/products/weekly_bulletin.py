@@ -1013,6 +1013,27 @@ def category_png(inputs: BulletinInputs, country: str | None = None) -> bytes:
     )
 
 
+def normal_png(inputs: BulletinInputs, country: str | None = None) -> bytes:
+    """What is normal for the forecast's week: the CHIRPS mean Week-2 total of the
+    climatology the forecast was compared with, on the forecast's colour scale. Raises
+    ValueError when the forecast was made without the climatology."""
+    with ncio.open_dataset(inputs.package / "forecast.nc") as dataset:
+        if "climatology_mean" not in dataset:
+            raise ValueError("This forecast was made without the Week-2 climatology")
+        normal = np.array(dataset["climatology_mean"].values, dtype=float)
+        latitude = np.array(dataset.latitude.values, dtype=float)
+        longitude = np.array(dataset.longitude.values, dtype=float)
+    facts = inputs.interpretation
+    period = period_label(facts["valid_start"], facts["valid_end"], "%b")
+    years = (facts.get("anomaly") or {}).get("period") or "CHIRPS"
+    return weekly_maps.render(
+        f"Normal rainfall (mm) for {period}",
+        maps.Field("normal", normal, latitude, longitude),
+        country=country,
+        note=f"CHIRPS mean, {years}",
+    )
+
+
 def fit_reference_figure(source: bytes, generated: bytes, image_format: str = "PNG") -> bytes:
     """Pad a generated map to the reference picture's aspect ratio, keeping its resolution,
     so it fills the reference's unchanged Word figure box."""

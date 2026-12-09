@@ -176,6 +176,10 @@ export type Anomaly = {
   reason?: string;
   missing_dependency?: string;
   layer?: Variant;
+  /** Which normal: the forecast's valid week of the year, or (earlier climatology) the
+   * month the forecast was issued in. */
+  basis?: "valid_week" | "initialization_month";
+  week?: number;
   month?: number;
   period?: string;
   normal_mm?: number;

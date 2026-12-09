@@ -497,7 +497,6 @@ export function CountryTable({
   forecastId: string;
 }) {
   const main = layers.includes("hybrid") ? "hybrid" : "mbc";
-  const normal = rows.some((r) => r.anomaly?.status === "available");
   return (
     <div className="table-wrap">
       <table className="data">
@@ -512,7 +511,6 @@ export function CountryTable({
             <th className="num">Median</th>
             <th className="num">Min</th>
             <th className="num">Max</th>
-            {normal && <th>Compared with normal</th>}
           </tr>
         </thead>
         <tbody>
@@ -538,7 +536,6 @@ export function CountryTable({
                 <td className="num">{num(stats?.median_mm)}</td>
                 <td className="num">{num(stats?.min_mm)}</td>
                 <td className="num">{num(stats?.max_mm)}</td>
-                {normal && <td>{normalText(row)}</td>}
               </tr>
             );
           })}

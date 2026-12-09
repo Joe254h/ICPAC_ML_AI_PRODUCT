@@ -495,3 +495,29 @@ test("a link to a forecast no longer held says so and opens the latest", async (
     0,
   );
 });
+
+test("the climatology tab shows the normal for the week and each country against it", async ({
+  page,
+}) => {
+  await page.goto("/forecasts");
+  await page
+    .locator(".product-bar")
+    .getByRole("link", { name: "Climatology" })
+    .click();
+  await expect(page).toHaveURL(/\/forecasts\/climatology/);
+  await expect(
+    page.getByRole("heading", { name: "Climatology", level: 1 }),
+  ).toBeVisible();
+  const table = page.locator(".card").filter({
+    has: page.getByRole("heading", { name: "Each country against normal" }),
+  });
+  await expect(table.locator("tbody tr")).toHaveCount(11);
+  const map = page.getByRole("combobox", { name: "Map" });
+  await expect(
+    page.getByRole("img", { name: /normal rainfall for/ }),
+  ).toBeVisible();
+  await map.selectOption({ label: "Forecast compared with normal" });
+  await expect(
+    page.getByRole("img", { name: /below, near or above normal/ }),
+  ).toBeVisible();
+});

@@ -13,8 +13,11 @@ from backend.tests.test_forecasts import run
 from climate_engine.operational import climatology
 
 
-def write(path: Path, cells: int, mean=10.0, lower=5.0, upper=15.0, last=2021) -> Path:
-    shape = (12, cells)
+def write(
+    path: Path, cells: int, mean=10.0, lower=5.0, upper=15.0, last=2021, weekly=False
+) -> Path:
+    shape = (climatology.WEEKS if weekly else 12, cells)
+    extra: dict = {"basis": np.array(climatology.WEEK_BASIS)} if weekly else {}
     np.savez_compressed(
         path,
         mean_mmweek=np.full(shape, mean, np.float32),
@@ -22,8 +25,9 @@ def write(path: Path, cells: int, mean=10.0, lower=5.0, upper=15.0, last=2021) -
         tercile_lower_mmweek=np.full(shape, lower, np.float32),
         tercile_upper_mmweek=np.full(shape, upper, np.float32),
         official_mask_cells=np.int64(cells),
-        first_year=np.int64(2005),
+        first_year=np.int64(1991 if weekly else 2005),
         last_year=np.int64(last),
+        **extra,
     )
     return path
 
@@ -94,6 +98,9 @@ def test_the_comparison_is_mapped_and_explained(env, fast_maps, tmp_path, monkey
     forecast_id = record["forecast_id"]
     image = env.client.get(f"/forecasts/{forecast_id}/map?layer=category")
     assert image.status_code == 200 and image.content[:4] == b"\x89PNG"
+    # The normal for the forecast's week, as its own map.
+    normal = env.client.get(f"/forecasts/{forecast_id}/map?layer=normal")
+    assert normal.status_code == 200 and normal.content[:4] == b"\x89PNG"
     note = env.client.get(f"/forecasts/{forecast_id}/normal/explanation").json()
     assert "normal of 10.0 mm" in note["text"] and note["by"] in ("computed", "Claude", "test")
     # The AI service's wording is kept only when its numbers are the facts.
@@ -128,3 +135,53 @@ def test_no_map_or_explanation_without_the_climatology(env, fast_maps, tmp_path,
         503,
     )
     assert env.client.get(f"/forecasts/{forecast_id}/normal/explanation").json()["text"] == ""
+
+
+def test_the_standard_normal_is_for_the_forecasts_own_week(env, fast_maps, tmp_path, monkeypatch):
+    from datetime import date
+
+    cells = env.grid.domain_cells.size
+    path = write(tmp_path / "weekly.npz", cells, last=2020, weekly=True)
+    clim = climatology.load(path, env.grid)
+    assert clim.basis == climatology.WEEK_BASIS and clim.period == "1991–2020"
+    # 6-12 December is week 49 of the year whatever month the forecast was issued in.
+    assert clim.slot_for(date(2026, 11, 29), date(2026, 12, 6)) == 49
+    assert climatology.week_of_year(date(2026, 1, 1)) == 1
+    assert climatology.week_of_year(date(2024, 12, 31)) == climatology.WEEKS
+    # A 12-row file labelled weekly is refused.
+    np.savez_compressed(tmp_path / "bad.npz", **{**dict(np.load(write(tmp_path / "m.npz", cells))),
+                                                "basis": np.array(climatology.WEEK_BASIS)})  # fmt: skip
+    try:
+        climatology.load(tmp_path / "bad.npz", env.grid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a monthly file was read as weekly")
+    monkeypatch.setenv("WEEK2_CLIMATOLOGY_PATH", str(path))
+    record = run(env)
+    detail = env.client.get(f"/forecasts/{record['forecast_id']}").json()
+    anomaly = detail["interpretation"]["anomaly"]
+    assert anomaly["basis"] == "valid_week" and anomaly["period"] == "1991–2020"
+    assert 1 <= anomaly["week"] <= climatology.WEEKS and "month" not in anomaly
+
+
+def test_the_weekly_normal_builder_pools_each_weeks_7_day_totals():
+    import importlib.util
+
+    from climate_engine.operational.settings import repo_path
+
+    spec = importlib.util.spec_from_file_location(
+        "weekly_normal", repo_path("training/climatology/build_weekly_climatology.py")
+    )
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    # Week 1 pools the totals starting on days 1-10 (index 0-9), week 52 runs to the year's end.
+    assert list(builder.starts(1, 365)) == list(range(0, 10))
+    assert builder.starts(52, 365)[-1] == 365 - 7
+    # 1 mm every day: every 7-day total is 7 mm, in every week and percentile.
+    years = [np.ones((365, 3), np.float32), np.ones((366, 3), np.float32)]
+    stats = builder.weekly_stats(years)
+    assert stats["mean_mmweek"].shape == (climatology.WEEKS, 3)
+    assert np.allclose(stats["mean_mmweek"], 7.0) and np.allclose(stats["p90_mmweek"], 7.0)
+    assert (stats["cases"][0] == 20).all()
