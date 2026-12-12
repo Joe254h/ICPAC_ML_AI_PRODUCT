@@ -1,0 +1,481 @@
+{
+ "updated": "2026-12-12T09:46:19+00:00",
+ "days": {
+  "2026-08-14": {
+   "product": "final",
+   "sha256": "3f1559f937dec3c98e2bdb064c16e6cb60682e058da7e6263ddf20b53fc90dd5"
+  },
+  "2026-08-15": {
+   "product": "final",
+   "sha256": "e0ddce6197c96a1e79a37750dcac1adad1d1a1adad69376dd1aa4c4f176c4980"
+  },
+  "2026-08-16": {
+   "product": "final",
+   "sha256": "734248746d8e9d353366acba8dafc262e07e2161c4d336ab8e40041a9751b722"
+  },
+  "2026-08-17": {
+   "product": "final",
+   "sha256": "d69434f91e001a120d12c39c54c850ca8cf315395e83819d1363fd6420690240"
+  },
+  "2026-08-18": {
+   "product": "final",
+   "sha256": "19e2b90cf401aeedbb80fffc3a96883d73f9f3d09c61ec08937c50dcba526028"
+  },
+  "2026-08-19": {
+   "product": "final",
+   "sha256": "6c5543d3b94cf71a7523e569e948dc458223efdcebc4395862fd8a6c63e39f48"
+  },
+  "2026-08-20": {
+   "product": "final",
+   "sha256": "96f3663ad17541285ed2d72bd0c97e0f7ee20f6903c0c880f0282e3c96ad36d5"
+  },
+  "2026-08-21": {
+   "product": "final",
+   "sha256": "1229a83f59ad7e08004debd452c4b353ecd686427594c8d6312812456d20079c"
+  },
+  "2026-08-22": {
+   "product": "final",
+   "sha256": "fb8225bbc35d997ac9a2d9aff07bb8e45a7dc8a467f79304a7c25f9f03af54df"
+  },
+  "2026-08-23": {
+   "product": "final",
+   "sha256": "eb8b2f4e184e0029ffdcb46d0cc82ab06ee028e44e04d263ea3ca51969c9abf6"
+  },
+  "2026-08-24": {
+   "product": "final",
+   "sha256": "1021466490a64ee5536d20650ee05f5c294ecf975bcdd9eebda47f13902bcfe4"
+  },
+  "2026-08-25": {
+   "product": "final",
+   "sha256": "dd294ef1e1915ed9645afbbe792754d794121700b2171f9c27a1650b93df9319"
+  },
+  "2026-08-26": {
+   "product": "final",
+   "sha256": "f2d03b2592e8e7cf7edd4aad1a02a6a10cbc7cd3d9dd7323cfd9331b1c2f7c50"
+  },
+  "2026-08-27": {
+   "product": "final",
+   "sha256": "3bf168f9b9db18a53a3fac9482a9f94f9b2e43ac3feec54d566d6b7e1c60c739"
+  },
+  "2026-08-28": {
+   "product": "final",
+   "sha256": "11e7714d2a0aa27da9202ac75e054a5040443a6bf6ee55e47495f5cd9caf6cbf"
+  },
+  "2026-08-29": {
+   "product": "final",
+   "sha256": "0971448855db05fa3ce985c309e309190895f972624e60194a52246eda5a6916"
+  },
+  "2026-08-30": {
+   "product": "final",
+   "sha256": "322c5a0073fec1f682d5aa94cabfba955544b2ee0d29cc32bc889b4ad66723cb"
+  },
+  "2026-08-31": {
+   "product": "final",
+   "sha256": "640895980d0220ff33c167ae1848bee4b22827ebfbd05573f3c5a1808ef271ce"
+  },
+  "2026-09-01": {
+   "product": "final",
+   "sha256": "2f894a4b847c7946534ac103fe03d68df0fc9f0c26347ace5b115af4b499e892"
+  },
+  "2026-09-02": {
+   "product": "final",
+   "sha256": "47a6173a87fdad57b476b24b88f0c4c23b52f1c5d4d005d935c9e8cb68b351ac"
+  },
+  "2026-09-03": {
+   "product": "final",
+   "sha256": "875ad83109c9a7c7b53f193f40dada98959783eb9d69351b9d1f57dcf17d7f1a"
+  },
+  "2026-09-04": {
+   "product": "final",
+   "sha256": "a7e1a2f55bb95f452fc38fee0859332692e07faa41d663d9e3b99a5e8c828443"
+  },
+  "2026-09-05": {
+   "product": "final",
+   "sha256": "0e1b1204de426af32e4a0daa65e135853f36e8532c696e17e316511351d0ef18"
+  },
+  "2026-09-06": {
+   "product": "final",
+   "sha256": "cd01370f5b3f83e85dcc29e3009495b3d7cdab05dd522ca3a08ff1df800065bd"
+  },
+  "2026-09-07": {
+   "product": "final",
+   "sha256": "8882cc6b072b0b9f1a69a9a68282c82d455442ec635b370392cd154ad76c635e"
+  },
+  "2026-09-08": {
+   "product": "final",
+   "sha256": "21ee68913cdc1475f3c71e1992167ca6354b110e5a8d23babdd11dfc1dcf4eab"
+  },
+  "2026-09-09": {
+   "product": "final",
+   "sha256": "a114a944a769cc583d863acc736cda10d8be2cf7575f67b753983af7c0bb5966"
+  },
+  "2026-09-10": {
+   "product": "final",
+   "sha256": "d729fb30d660be54e30c3aabc1b4da68a613540490c3f27e49679b481cfd10a0"
+  },
+  "2026-09-11": {
+   "product": "final",
+   "sha256": "a1e5f3e5adfea230b89d5d8c29cdf93adcdea43ce7733e95762142179bdb76b4"
+  },
+  "2026-09-12": {
+   "product": "final",
+   "sha256": "c063d183dd3470a0c38815587e3c0bfcca212acb915caebce41abb0e20154ec5"
+  },
+  "2026-09-13": {
+   "product": "final",
+   "sha256": "171dc40132c5d6536db50a1faf0148d587d91d5edbb9e7c7a7053193bd692e11"
+  },
+  "2026-09-14": {
+   "product": "final",
+   "sha256": "53385a26fa3cad451785c72cfb3293167154ecc8ab98d8d4826011d875ea2985"
+  },
+  "2026-09-15": {
+   "product": "final",
+   "sha256": "5d59ae4b0fcba20673848b26c1ac1c3f982ebb4b53704b04eb27bdfa7dd9d42e"
+  },
+  "2026-09-16": {
+   "product": "final",
+   "sha256": "0d84499a5e0a85eae1c455a4968fa60b1708f7da316383432d535fb5e43d8d08"
+  },
+  "2026-09-17": {
+   "product": "final",
+   "sha256": "a6f2f8b9279c0a221bda0d8aded052adc8db5e23e9b72c43ccf8a21c494c4e0d"
+  },
+  "2026-09-18": {
+   "product": "final",
+   "sha256": "b439afd8a3e7fc145597242485680258646f8fd1a3fc1ad9f6f5d1fce1ff1ccd"
+  },
+  "2026-09-19": {
+   "product": "final",
+   "sha256": "34f89642c7c702cbcb2ce645dd95ba2ddb0926fd085cedc34b8eb08f3787b7c2"
+  },
+  "2026-09-20": {
+   "product": "final",
+   "sha256": "c0be40c21e584f7c632993e6286967c2ebbead885b2e7ef294bf663cbf38a957"
+  },
+  "2026-09-21": {
+   "product": "final",
+   "sha256": "f84186c8758bfc43b50409dd16fd89eeac10fb61cf4f9ceeee67e8e52c77a2c0"
+  },
+  "2026-09-22": {
+   "product": "final",
+   "sha256": "709f04b17c380f559e7c30cd8aefc7485d34f7f44ffa22347c4b2e12639064b6"
+  },
+  "2026-09-23": {
+   "product": "final",
+   "sha256": "c714a330d5153c6409cbed9d6e754917b15bc6ec28d6dc33a19dced7c9023113"
+  },
+  "2026-09-24": {
+   "product": "final",
+   "sha256": "9fe5bf4a21fd618fa066100d0966c7bf150ba8e2a5f7632e5492bb5ed64d06c3"
+  },
+  "2026-09-25": {
+   "product": "final",
+   "sha256": "c6ac7605eb5f4bd16c38a80aebec16b22380cf656c3130130e568b02ce180e37"
+  },
+  "2026-09-26": {
+   "product": "final",
+   "sha256": "9924eca521703f5376be4eaff2ad3784016b16a7c04b0494f46484ec68866c12"
+  },
+  "2026-09-27": {
+   "product": "final",
+   "sha256": "571ab9f97afde7509670f85f3f91932fbcb35a4feb6574592eb2ede513a7c10d"
+  },
+  "2026-09-28": {
+   "product": "final",
+   "sha256": "eb4d5741e0dec3d460630ad6cdebd40c30405d7c923796306b7ad79bc3ac8e3e"
+  },
+  "2026-09-29": {
+   "product": "final",
+   "sha256": "eddcead44b5ac91c1ea5c809195e9ecf73c33969b9cf29d83a3c96e11aeed01b"
+  },
+  "2026-09-30": {
+   "product": "final",
+   "sha256": "c1e7a32f126ec413e4f3e863bc5bbee739b690641d9bb2c8c77ece78fc7cb7c0"
+  },
+  "2026-10-01": {
+   "product": "final",
+   "sha256": "805bfd77fd34821366e3b198485959035e7152f2f5294113f507e62e09422dfe"
+  },
+  "2026-10-02": {
+   "product": "final",
+   "sha256": "fe765bbe451539ce24bcc301c42ff80c8387f3040e891b931ecca40f6a3ab679"
+  },
+  "2026-10-03": {
+   "product": "final",
+   "sha256": "1c51fa00df1ab05fa3b18d7127f1545058a835a44606c0931967ebb8da6d08ea"
+  },
+  "2026-10-04": {
+   "product": "final",
+   "sha256": "eecb3f263b44cba6dd8a8a09c0e55bb229c2bcbccbb3c95bc7d29c31a7a00558"
+  },
+  "2026-10-05": {
+   "product": "final",
+   "sha256": "ae73277867e050a0bf63903ca5ade0cbd5c77d690b672af5eab9fa9b59ec590c"
+  },
+  "2026-10-06": {
+   "product": "final",
+   "sha256": "15c55444d089a8f3cb17af76ea797cb00c13e60199fb5e2a9ae870549274fa34"
+  },
+  "2026-10-07": {
+   "product": "final",
+   "sha256": "ac156d9ae431d3bf64169e9fcccb1bb87afb9885f17e32bba978d86d1687c86e"
+  },
+  "2026-10-08": {
+   "product": "final",
+   "sha256": "362b3814bb04224f369fe878821fe8444ca5d24992e924f4995d757c52b972c7"
+  },
+  "2026-10-09": {
+   "product": "final",
+   "sha256": "fbbb00c8121e714d39f8d9d7125afac60f4d8f6111fa8073abd41951901028d6"
+  },
+  "2026-10-10": {
+   "product": "final",
+   "sha256": "3861f1e1b01d07f8031fa54f87d97a109cf6ecc2f73bded30878043e6b3a26b0"
+  },
+  "2026-10-11": {
+   "product": "final",
+   "sha256": "94499921e49fbe8060c13e6c6ef754c366868ec15c7cd02a9c68f35a2480111c"
+  },
+  "2026-10-12": {
+   "product": "final",
+   "sha256": "a42c0ed5968dcc4af9f55a122d258d98d9db06b17bf464702a72a96201bdbba0"
+  },
+  "2026-10-13": {
+   "product": "final",
+   "sha256": "f4caceba3804c529d9e8d7db4162072bc0dfbda60ffd7b8af6704a53003657b6"
+  },
+  "2026-10-14": {
+   "product": "final",
+   "sha256": "11871601e87cb961e7bf06da7cff6dce56e03979e375a815e3b94c4a203ae0a0"
+  },
+  "2026-10-15": {
+   "product": "final",
+   "sha256": "210019b7bfeed3d66b297734296a866f6178b43a6af48c5fd79e1119aa9063cf"
+  },
+  "2026-10-16": {
+   "product": "final",
+   "sha256": "f5ebb06e16eb61521415a391a773e8681a36b69b0ff5d864f36577223e031af1"
+  },
+  "2026-10-17": {
+   "product": "final",
+   "sha256": "756c6c763e7e949e4be2ef76c0cfcf60b69ef8a2ccb1901937504f56b78ce110"
+  },
+  "2026-10-18": {
+   "product": "final",
+   "sha256": "264885c448ae799b4476a67968bbea1c9ec988607653aad93f41e59ab936aa03"
+  },
+  "2026-10-19": {
+   "product": "final",
+   "sha256": "9db164b34d995a70a6594fbb09a439e7a156e99ebfb26ad85222fd4abcb78288"
+  },
+  "2026-10-20": {
+   "product": "final",
+   "sha256": "991aeda58b12873843e7c29fe98a5ec782367ef0cdd772a08563effa033b4b58"
+  },
+  "2026-10-21": {
+   "product": "final",
+   "sha256": "18902ae45dce3d484cbb47e8fc994e2ed48b36927a7b4667d7267c6d08b71822"
+  },
+  "2026-10-22": {
+   "product": "final",
+   "sha256": "b8eb5aebc5505585b01a93d57e217cff006652fb1ac42e716cdcd1ee40a5f467"
+  },
+  "2026-10-23": {
+   "product": "final",
+   "sha256": "e4184543de042c8b5ee5d0db94e7dc2313a061014c77dce0b0f28845045a6ace"
+  },
+  "2026-10-24": {
+   "product": "final",
+   "sha256": "51a5071e7248f41bbd2c468a64c34939de736704621d554aa2fb775630c2f7b0"
+  },
+  "2026-10-25": {
+   "product": "final",
+   "sha256": "6f80f303342c1f73eb9c8a4b126e3cb08ce6b3fc85b68f23eda0cc715795d762"
+  },
+  "2026-10-26": {
+   "product": "final",
+   "sha256": "5d439140891c16575b6c28dcd1501df376609945aded1c3984ce9913849ba7d3"
+  },
+  "2026-10-27": {
+   "product": "final",
+   "sha256": "5de593ee99156ff9908c0a24392939138fa0b7b897512cda5339fd300cb06416"
+  },
+  "2026-10-28": {
+   "product": "final",
+   "sha256": "1c0f38455a351a2f040fb2eb8eda5d4f4913e265f2dc93e82436d373c9c87d1f"
+  },
+  "2026-10-29": {
+   "product": "final",
+   "sha256": "6b5e5078ff6987a1e41e814df97c75f90e396942e3f4bfe193bcdb5e31caebd9"
+  },
+  "2026-10-30": {
+   "product": "final",
+   "sha256": "b47df9b96026392dc4dc9bfd648e5502a327344ee2e81881e3ce031fdf183086"
+  },
+  "2026-10-31": {
+   "product": "final",
+   "sha256": "9bcf83d1dfe5cc9ebd9322aabc5b214b59c587542c33eaa017a7c2da1bb0f0d2"
+  },
+  "2026-11-01": {
+   "product": "prelim",
+   "sha256": "dca86d44496fcfdc4af5a1dd65b7e49636af3614a22a424a15751ca3f87189e4"
+  },
+  "2026-11-02": {
+   "product": "prelim",
+   "sha256": "f9282d9419e62d26d1317832914bdc1c1ccb93c6cca3827f6cd14273c6ae3841"
+  },
+  "2026-11-03": {
+   "product": "prelim",
+   "sha256": "11e1039b21a6bf3a7da1ad5fd9ea91df656e51f935ab6a315eb1252733f57d42"
+  },
+  "2026-11-04": {
+   "product": "prelim",
+   "sha256": "147c6fcf4a47ef948f574a336ebfb0428ce2e7701597da4fc6e4dc1a7cfcce15"
+  },
+  "2026-11-05": {
+   "product": "prelim",
+   "sha256": "998ee5d9ec33a1006a1a3247d2526c5a7ee96d34771fa7be57da31c2b1e30ca9"
+  },
+  "2026-11-06": {
+   "product": "prelim",
+   "sha256": "23c883715b8f60ee4bcb4fd49a5791c0af4a0aefbd885ea0ff7c7e4b00bc60a8"
+  },
+  "2026-11-07": {
+   "product": "prelim",
+   "sha256": "f4cd90cc02353a9519591b8422a60df8bd1eddc629a193aa8e02062518241a46"
+  },
+  "2026-11-08": {
+   "product": "prelim",
+   "sha256": "70f0a9cb577f30640a53da322ef7786a4d568d5cdd61a65b27ff15f90b6db296"
+  },
+  "2026-11-09": {
+   "product": "prelim",
+   "sha256": "107040a73ee0b84e886c235d3d74b554b40b7bda0cc70861c05bbd566d846a43"
+  },
+  "2026-11-10": {
+   "product": "prelim",
+   "sha256": "d1ce848e8afeaf7895f033bd1b51606e2b9199af0ddc93aec986dad330c5271e"
+  },
+  "2026-11-11": {
+   "product": "prelim",
+   "sha256": "8ef6aaaaff4cc3c7da647e57130a6ccb071082cbeb4f4e9b4bbdf99e3b957d64"
+  },
+  "2026-11-12": {
+   "product": "prelim",
+   "sha256": "3f66fbf6c577246746881316a298222aeb2427c4e1fae7bb07cec9829ff8ff34"
+  },
+  "2026-11-13": {
+   "product": "prelim",
+   "sha256": "e41a400509c65035f0c716d493513dd03b55aadc8a71bb2d07cf59525369c684"
+  },
+  "2026-11-14": {
+   "product": "prelim",
+   "sha256": "756805367f5e13c58c71700a486572b0044f02cd3ef7cff8441432d3188ae708"
+  },
+  "2026-11-15": {
+   "product": "prelim",
+   "sha256": "485e0023d9cb30fa8dea35e97887ce20bf5abfa02a13a41ad463fb6bebd589e4"
+  },
+  "2026-11-16": {
+   "product": "prelim",
+   "sha256": "6e5f63c291b33a6e34ae2e12f6038bbe3c25434b45b46accb3de3e437f6da48a"
+  },
+  "2026-11-17": {
+   "product": "prelim",
+   "sha256": "0481d847bec1be82d3d6e12cf67ce0d7692743df62a5d164979f23f1141ab8a4"
+  },
+  "2026-11-18": {
+   "product": "prelim",
+   "sha256": "0f38e90e403e0ee96c95597b8922514828454b2debe38997309d73d20c688fda"
+  },
+  "2026-11-19": {
+   "product": "prelim",
+   "sha256": "3d6af780255fa33a370a9babbaf0ae604a88dcf179a47f0a868265699ee9c12c"
+  },
+  "2026-11-20": {
+   "product": "prelim",
+   "sha256": "1693ff85bf222fc5cba10b17cf91dfa13549b45b91292722a5b61e8d9a8d8278"
+  },
+  "2026-11-21": {
+   "product": "prelim",
+   "sha256": "ceac7dadcb33ca41e067249059afe527280fc8d20dad4b210d36425a77ad8139"
+  },
+  "2026-11-22": {
+   "product": "prelim",
+   "sha256": "577e1925f0b97ba62459f1f802973e898e92468a2949fd1958cdde17272e8cfd"
+  },
+  "2026-11-23": {
+   "product": "prelim",
+   "sha256": "8871c1e75d02327c817b4a42ab333008bf51e56782f5254fd09795f1ea34932d"
+  },
+  "2026-11-24": {
+   "product": "prelim",
+   "sha256": "02a3aad1df74e74ace3ac4159ea1700eea6b67e1f5bc2f972095a83d2bd97aa9"
+  },
+  "2026-11-25": {
+   "product": "prelim",
+   "sha256": "72a5ae87c402d40d5351e46ce54a66e08d5fab2851295293035b58de39df5f42"
+  },
+  "2026-11-26": {
+   "product": "prelim",
+   "sha256": "552bf05d01bf72dbce2f5f82ea94cc07ca12c4917619589e975c20af679124ab"
+  },
+  "2026-11-27": {
+   "product": "prelim",
+   "sha256": "9a8ba91b65904c83f8fe87fb13513715844c3b991f8ec1cd038c1ad0d8aba9fc"
+  },
+  "2026-11-28": {
+   "product": "prelim",
+   "sha256": "9efb6649807901e11cf94bddb83c479f952c3771862bf835a4f94aad5433c322"
+  },
+  "2026-11-29": {
+   "product": "prelim",
+   "sha256": "078d70d3b25fbe690f26c3f880ba8ec0531b94acea8d04d9f624f88efa44e8ff"
+  },
+  "2026-11-30": {
+   "product": "prelim",
+   "sha256": "a68ec013efafeb908032470c93aec248b14bd6c57e81b69e911a7db723c4d973"
+  },
+  "2026-12-01": {
+   "product": "prelim",
+   "sha256": "7abf429297e7dbcc8ee7c78405ef2619cd8f93b4f3d445eede899a0cb1767a71"
+  },
+  "2026-12-02": {
+   "product": "prelim",
+   "sha256": "9384cb6d550b6c36dfad4d3dcb7402ee09b047b8320f46634ce7dab58d1f7abb"
+  },
+  "2026-12-03": {
+   "product": "prelim",
+   "sha256": "d1eff5b953e77eaf29b0f87382383c50abc97a782719e1cc04695c0e10b55b61"
+  },
+  "2026-12-04": {
+   "product": "prelim",
+   "sha256": "b3e4e4323c400fd08893afd277843bf3fe1669d49c6795df75b6133ebb695331"
+  },
+  "2026-12-05": {
+   "product": "prelim",
+   "sha256": "20b6507f061a27358bd0f67a6bf9d70bd4afa879ded4e59e04ea71b5195c5119"
+  }
+ },
+ "dekads": [
+  "chirps-v2.0.2026.06.1.nc",
+  "chirps-v2.0.2026.06.2.nc",
+  "chirps-v2.0.2026.06.3.nc",
+  "chirps-v2.0.2026.07.1.nc",
+  "chirps-v2.0.2026.07.2.nc",
+  "chirps-v2.0.2026.07.3.nc",
+  "chirps-v2.0.2026.08.1.nc",
+  "chirps-v2.0.2026.08.2.nc",
+  "chirps-v2.0.2026.08.3.nc",
+  "chirps-v2.0.2026.09.1.nc",
+  "chirps-v2.0.2026.09.2.nc",
+  "chirps-v2.0.2026.09.3.nc",
+  "chirps-v2.0.2026.10.1.nc",
+  "chirps-v2.0.2026.10.2.nc",
+  "chirps-v2.0.2026.10.3.nc",
+  "chirps-v2.0.2026.11.1.nc",
+  "chirps-v2.0.2026.11.2.nc",
+  "chirps-v2.0.2026.11.3.nc"
+ ]
+}
