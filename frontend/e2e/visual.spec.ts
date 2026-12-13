@@ -24,10 +24,7 @@ test("working pages fit phones, tablets and desktop with readable Arabic and dar
         ).toBeVisible();
       if (path === "/automations")
         await expect(
-          page.getByRole("heading", {
-            name: "Coordination with n8n",
-            exact: true,
-          }),
+          page.getByRole("heading", { name: "Messages to forecasters (n8n)" }),
         ).toBeVisible();
       if (path === "/countries")
         await expect(page.locator(".country-card")).toHaveCount(11);
