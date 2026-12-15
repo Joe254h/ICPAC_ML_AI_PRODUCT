@@ -72,6 +72,21 @@ DOY_YEAR_LENGTH = 365.2425
 # encoding noise when small and rare, and are then floored at zero as in training.
 NEGATIVE_TOLERANCE_MM = 0.10
 MAX_NEGATIVE_FRACTION = 0.10
+# Real-time files are packed more coarsely than the reforecasts (ECMWF Open Data GRIB): the
+# difference of two packed accumulations can then fall a little more below zero where no
+# rain fell. The tolerance follows the file's own packing step (twice it), never above this.
+MAX_PACKING_TOLERANCE_MM = 1.0
+
+
+def packing_step_mm(field: np.ndarray, scale: float) -> float | None:
+    """The smallest step between the distinct values of a packed field, in mm (None when it
+    cannot be told: too few distinct values)."""
+    values = np.unique(np.asarray(field, dtype=np.float64)[np.isfinite(field)])
+    if values.size < 3:
+        return None
+    gaps = np.diff(values)
+    gaps = gaps[gaps > 0]
+    return float(gaps.min() * scale) if gaps.size else None
 
 
 class InputContractError(ValueError):
@@ -226,6 +241,13 @@ def rainfall(ds: xr.Dataset, grid: DomainGrid, cfg: dict, checks: Checks) -> Rai
     stats = EnsembleStats()
     like: xr.DataArray | None = None
     negative, smallest, size = 0, 0.0, 0
+    tolerance = NEGATIVE_TOLERANCE_MM
+    if kind == CUMULATIVE and len(members):
+        first = tp.sel({member_dim: members[0]})
+        steps = [packing_step_mm(first.isel({step_dim: i}).values, scale) for i in (0, -1)]
+        held = [v for v in steps if v is not None]
+        if held:
+            tolerance = max(tolerance, min(2 * max(held), MAX_PACKING_TOLERANCE_MM))
     for member in members:
         week2 = _week2(tp, member_dim, member, kind, step_dim, window, checks)
         week2 = week2 * scale
@@ -241,15 +263,16 @@ def rainfall(ds: xr.Dataset, grid: DomainGrid, cfg: dict, checks: Checks) -> Rai
         smallest = min(smallest, float(values.min()))
         size += values.size
         stats.add(np.maximum(values, 0.0))
-    if negative and (smallest < -NEGATIVE_TOLERANCE_MM or negative / size > MAX_NEGATIVE_FRACTION):
+    if negative and (smallest < -tolerance or negative / size > MAX_NEGATIVE_FRACTION):
         raise checks.fail(
             "negative rainfall",
             f"{negative} member totals below zero (lowest {smallest:.3f} mm): beyond the "
-            "encoding noise the training tolerated",
+            f"packing noise of this file ({tolerance:.2f} mm)",
         )
     checks.passed(
         "negative rainfall",
-        f"{negative} small negative member totals floored at zero, as in training"
+        f"{negative} small negative member totals (lowest {smallest:.3f} mm, within the "
+        f"file's packing noise of {tolerance:.2f} mm) floored at zero, as in training"
         if negative
         else "none",
     )

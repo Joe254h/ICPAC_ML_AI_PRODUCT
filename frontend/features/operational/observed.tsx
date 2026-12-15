@@ -5,14 +5,13 @@
  * when it will be, and links to the newest week that is. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, Disclosure, MapFigure, Notice, Tabs } from "@/components/ui";
+import { Card, MapFigure, Notice, Stat as Figure, Tabs } from "@/components/ui";
 import { SERIES, day, num, signed, validDays } from "@/lib/format";
 import { useApi } from "@/services/hooks";
 import type {
   ForecastDetail,
   ForecastRun,
   Metrics,
-  ProbabilisticSummary,
   ReferenceComparison,
   Variant,
 } from "@/types/operational";
@@ -24,12 +23,7 @@ import {
   ofRecord,
   primaryOf,
 } from "@/features/operational/shared";
-import {
-  CurvesNote,
-  Reliability,
-  Roc,
-  Stat,
-} from "@/features/operational/skill";
+import { Stat } from "@/features/operational/skill";
 
 /** The page anchor the archive links to. */
 export const OBSERVED_ANCHOR = "observed";
@@ -118,89 +112,6 @@ function ObservedCaption({
         )}
       </span>
     </>
-  );
-}
-
-/** This week's chance of rainfall above a threshold, from the members, against the
- * observation shown: its reliability diagram and ROC curve. */
-function WeekChances({
-  forecastId,
-  layer,
-  source,
-}: {
-  forecastId: string;
-  layer: Variant;
-  source: Source;
-}) {
-  const [threshold, setThreshold] = useState(25);
-  const result = useApi<ProbabilisticSummary>(
-    `/forecasts/${forecastId}/probabilistic?layer=${layer}&threshold=${threshold}&source=${source}`,
-  );
-  if (result.status === 404) return null; // an older service
-  const data = result.data;
-  return (
-    <div style={{ marginTop: 22 }}>
-      <div className="evidence-controls">
-        <h3 style={{ margin: 0, alignSelf: "center" }}>Chance of a wet week</h3>
-        <label className="field">
-          Rainfall above
-          <select
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
-          >
-            {(data?.thresholds_mm ?? [10, 25, 50]).map((t) => (
-              <option key={t} value={t}>
-                {num(t, 0)} mm
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {data && data.weeks === 0 && (
-        <p className="muted-line" style={{ maxWidth: "none" }}>
-          No member probabilities for this week.
-        </p>
-      )}
-      {data && data.weeks > 0 && (
-        <>
-          <div className="stats" style={{ marginBottom: 18 }}>
-            <Stat
-              label="ROC area"
-              value={num(data.auc, 2)}
-              hint="1 perfect, 0.5 no skill"
-            />
-            <Stat
-              label="Brier skill score"
-              value={num(data.brier_skill, 2)}
-              hint="Above 0: better than climatology"
-            />
-            <Stat
-              label="Observed above"
-              value={
-                data.base_rate == null
-                  ? "—"
-                  : `${num(data.base_rate * 100, 0)}%`
-              }
-              hint={`Share of cells above ${num(threshold, 0)} mm`}
-            />
-          </div>
-          <div className="grid-2">
-            <div>
-              <h4 style={{ margin: "0 0 4px" }}>Reliability diagram</h4>
-              <Reliability data={data} />
-            </div>
-            <div>
-              <h4 style={{ margin: "0 0 4px" }}>ROC curve</h4>
-              <Roc data={data} />
-            </div>
-          </div>
-          <CurvesNote
-            data={data}
-            path={`/forecasts/${forecastId}/probabilistic/explanation?layer=${layer}&threshold=${threshold}&source=${source}`}
-          />
-        </>
-      )}
-    </div>
   );
 }
 
@@ -390,6 +301,27 @@ export default function ObservedComparison({
           />
         </div>
       )}
+      <div className="stats" style={{ marginBottom: 16 }}>
+        <Figure
+          label={`Forecast total · ${SERIES[layer].label}`}
+          value={num(observations[0].scores[layer]?.forecast_mean)}
+          unit="mm"
+          hint="the week's rain, averaged over the 11 countries"
+        />
+        {observations.map((o) => (
+          <Figure
+            key={o.source}
+            label={`Fell · ${o.name}`}
+            value={num(o.scores[layer]?.observed_mean)}
+            unit="mm"
+            hint={
+              o.scores[layer]?.bias != null
+                ? `${num(Math.abs(o.scores[layer]?.bias ?? 0))} mm ${(o.scores[layer]?.bias ?? 0) > 0 ? "less" : "more"} than forecast`
+                : undefined
+            }
+          />
+        ))}
+      </div>
       <div className="grid-2">
         <MapFigure
           src={mapUrl(detail, layer)}
@@ -418,8 +350,8 @@ export default function ObservedComparison({
           <thead>
             <tr>
               <th>Observed by</th>
-              <th className="num">Forecast mean</th>
-              <th className="num">Observed mean</th>
+              <th className="num">Forecast total</th>
+              <th className="num">Observed total</th>
               <th className="num">RMSE</th>
               <th className="num">MAE</th>
               <th className="num">Bias</th>
@@ -445,21 +377,17 @@ export default function ObservedComparison({
         </table>
       </div>
       <p className="muted-line" style={{ maxWidth: "none" }}>
-        mm over the 11 member states; bias above 0: forecast too wet.
+        Totals: the week's rain in mm, averaged over the 11 member states. Bias
+        above 0: the forecast was too wet.
       </p>
       {detail.verification_status === "available" && (
         <HeavyRain forecastId={detail.forecast_id} />
       )}
-      <Disclosure
-        title="For forecasters: chance of a wet week"
-        subtitle="Reliability, ROC and Brier skill of this one week; pooled scores are on the Verification page"
-      >
-        <WeekChances
-          forecastId={detail.forecast_id}
-          layer={layer}
-          source={shown.source}
-        />
-      </Disclosure>
+      <p className="muted-line" style={{ maxWidth: "none" }}>
+        The chance of a wet week (reliability, ROC and Brier score) is scored
+        over all verified weeks on the{" "}
+        <Link href="/verification">Verification page</Link>.
+      </p>
       {compared.data && compared.data.some((c) => c.status !== "available") && (
         <Notice title="Not every observation is in yet.">
           {compared.data

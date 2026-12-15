@@ -5,10 +5,12 @@ import { openStaffAccess } from "@/components/bulletin-access";
 import {
   Button,
   Card,
+  Disclosure,
   ErrorState,
   Notice,
   PageBanner,
   Skeleton,
+  Stat,
   Status,
 } from "@/components/ui";
 import { request } from "@/services/api";
@@ -85,9 +87,13 @@ function Coordination({
     }
   };
   return (
-    <Card
-      title="Coordination with n8n"
-      subtitle="n8n starts the weekly run and the verification on schedule, and tells the forecasters what happened."
+    <Disclosure
+      title="Messages to forecasters (n8n)"
+      subtitle={
+        coordinator.configured
+          ? "Connected: the forecasters are told what each run did"
+          : "Not connected: optional email or chat messages after each run"
+      }
     >
       {coordinator.configured ? (
         <p>
@@ -96,19 +102,14 @@ function Coordination({
           {scheduled &&
             " The service's own weekly schedule is also on: switch one off so the week is not started twice."}
         </p>
-      ) : scheduled ? (
-        <p>
-          <Status tone="ok">Not needed now</Status> The service&apos;s own
-          schedule runs the weekly forecast and the verification. n8n is
-          optional: it would add email or chat messages to the forecasters. To
-          connect it, set N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET on the service
-          (deploy/n8n/README.md).
-        </p>
       ) : (
         <p>
-          <Status tone="planned">Not connected</Status> Nothing runs on a
-          schedule: switch the service&apos;s weekly schedule on, or connect n8n
-          with N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET (deploy/n8n/README.md).
+          The service
+          {scheduled ? "'s own schedule already runs" : " does not yet run"} the
+          weekly forecast and the verification. n8n is optional: it adds email
+          or chat messages to the forecasters. To connect it, an administrator
+          sets N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET on the service
+          (deploy/n8n/README.md).
         </p>
       )}
       {coordinator.configured && (
@@ -150,8 +151,26 @@ function Coordination({
           </tbody>
         </table>
       )}
-    </Card>
+    </Disclosure>
   );
+}
+
+/** A run's failure in a forecaster's words; the technical detail stays in the steps. */
+function plainReason(error: string): string {
+  const text = error.toLowerCase();
+  if (text.startsWith("negative rainfall"))
+    return "ECMWF's rainfall file failed a quality check: some week totals came out below zero.";
+  if (text.includes("not published") || text.includes("not available yet"))
+    return "ECMWF has not published this run yet. The service tries again automatically.";
+  if (text.includes("timed out") || text.includes("connection"))
+    return "The ECMWF data server did not answer in time.";
+  return error.split(":")[0] + ".";
+}
+
+function age(iso?: string | null): string {
+  if (!iso) return "";
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }
 
 export default function Automations() {
@@ -190,7 +209,7 @@ export default function Automations() {
       <div className="page">
         <div className="wrap">
           <PageBanner
-            title="Automation workspace"
+            title="Weekly run"
             subtitle="The frontend is ready; the matching backend update is pending."
           />
           <Notice>
@@ -209,128 +228,131 @@ export default function Automations() {
   if (!workspace.data) return null;
   const data = workspace.data;
   const cycle = task.operation ?? data.last_cycle;
+  const failed = cycle && !operationActive(cycle) && cycle.status === "failed";
+  const when = cycle?.finished_at ?? cycle?.started_at ?? cycle?.created_at;
   return (
     <div className="page">
       <div className="wrap">
         <PageBanner
-          title="Automation workspace"
-          subtitle="Follow the 20 capabilities from source data to products ready for review."
+          title="Weekly run"
+          subtitle="Each Sunday the newest ECMWF ensemble becomes the forecast, its maps, the verification of finished weeks and a bulletin draft for review."
         />
-        <Notice tone="amber">
-          {data.release_mode === "evaluation" ? "Evaluation release. " : ""}
-          Unavailable scientific inputs stay pending. Preparing a bulletin does
-          not approve or publish it.
-        </Notice>
+        {data.alerts.map((alert, i) => (
+          <Notice key={`${alert.code}-${i}`} tone="red">
+            {alert.message}
+            {alert.retry_at && <> Retry at {dateTime(alert.retry_at)}.</>}
+          </Notice>
+        ))}
+        <div className="stats">
+          <Stat
+            label="Last run"
+            value={cycle ? operationLabel(cycle) : "None yet"}
+            hint={when ? `${dateTime(when)} · ${age(when)}` : undefined}
+            tone={failed ? "amber" : undefined}
+          />
+          <Stat
+            label="Next scheduled run"
+            value={
+              data.schedule.enabled && data.schedule.next_due
+                ? dateTime(data.schedule.next_due)
+                : "Not scheduled"
+            }
+            hint={
+              data.schedule.enabled
+                ? "From that Sunday's ECMWF run"
+                : "Run it by hand below"
+            }
+          />
+          <Stat
+            label="Verification"
+            value={data.schedule.enabled ? "Every 3 hours" : "By hand"}
+            hint="Finished weeks against CHIRPS, about two days after they end"
+          />
+        </div>
         <Card
-          title="Run the connected workflow"
-          subtitle="Newest ensemble, forecast layers, verification, monitoring, maps, bulletin draft."
+          title={failed ? "The last run stopped" : "Run the week"}
+          subtitle="Download the ensemble, make the forecast and maps, verify finished weeks and draft the bulletin. Preparing a draft does not approve or publish it."
         >
-          {staff || task.running ? (
-            <Button
-              disabled={task.running}
-              onClick={() => task.start("end_to_end", "website automation")}
-            >
-              {task.running
-                ? "Workflow running…"
-                : "Prepare forecast and bulletin"}
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={openStaffAccess}>
-              Staff access to run it
-            </Button>
+          {cycle?.error && (
+            <Notice tone={operationActive(cycle) ? "amber" : "red"}>
+              {plainReason(cycle.error)}
+            </Notice>
           )}
-          {task.running && (
-            <Button
-              variant="outline"
-              disabled={!!task.operation?.stop_requested}
-              onClick={() => task.stop("website automation")}
-              style={{ marginLeft: 10 }}
-            >
-              {task.operation?.stop_requested ? "Stopping…" : "Stop the run"}
-            </Button>
-          )}
+          <div className="row" style={{ gap: 10, marginTop: 12 }}>
+            {staff || task.running ? (
+              <Button
+                disabled={task.running}
+                onClick={() => task.start("end_to_end", "website automation")}
+              >
+                {task.running
+                  ? "Running…"
+                  : failed
+                    ? "Run again"
+                    : "Prepare forecast and bulletin"}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={openStaffAccess}>
+                Staff access to run it
+              </Button>
+            )}
+            {task.running && (
+              <Button
+                variant="outline"
+                disabled={!!task.operation?.stop_requested}
+                onClick={() => task.stop("website automation")}
+              >
+                {task.operation?.stop_requested ? "Stopping…" : "Stop the run"}
+              </Button>
+            )}
+            {typeof cycle?.result?.bulletin_id === "string" && (
+              <Link href={`/bulletins?id=${cycle.result.bulletin_id}`}>
+                Open the prepared bulletin
+              </Link>
+            )}
+          </div>
           {task.error && <p role="alert">{task.error}</p>}
           {cycle && (
-            <div aria-live="polite">
-              <h3>{cycle.title}</h3>
-              <p>
-                {operationLabel(cycle)} · {cycle.attempts ?? 1} attempt(s)
-              </p>
-              {cycle.retry_at && (
-                <p>Next data-availability retry: {dateTime(cycle.retry_at)}</p>
-              )}
-              <ol>
-                {cycle.messages.slice(-8).map((message, i) => (
-                  <li key={`${message.time}-${i}`}>{message.text}</li>
-                ))}
-              </ol>
-              {cycle.error && (
-                <Notice tone={operationActive(cycle) ? "amber" : "red"}>
-                  {cycle.retry_at
-                    ? "The source is temporarily unavailable. This task will retry automatically. "
-                    : ""}
-                  {cycle.error}
-                </Notice>
-              )}
-              {typeof cycle.result?.bulletin_id === "string" && (
-                <Link href={`/bulletins?id=${cycle.result.bulletin_id}`}>
-                  Open prepared bulletin →
-                </Link>
-              )}
+            <div aria-live="polite" style={{ marginTop: 14 }}>
+              <Disclosure
+                title="Steps of the last run"
+                subtitle={`${cycle.messages.length} steps · ${cycle.attempts ?? 1} attempt(s)`}
+              >
+                <ol style={{ margin: 0, paddingLeft: 20 }}>
+                  {cycle.messages.slice(-12).map((message, i) => (
+                    <li key={`${message.time}-${i}`}>{message.text}</li>
+                  ))}
+                </ol>
+                {cycle.error && (
+                  <p className="muted-line" style={{ maxWidth: "none" }}>
+                    Detail: {cycle.error}
+                  </p>
+                )}
+                {cycle.retry_at && (
+                  <p>Next automatic retry: {dateTime(cycle.retry_at)}</p>
+                )}
+                <Link href="/data/runs">All task logs</Link>
+              </Disclosure>
             </div>
           )}
         </Card>
-        <Coordination
-          coordinator={integrations.data?.coordinator}
-          staff={staff}
-          scheduled={data.schedule.enabled}
-          onSent={integrations.reload}
-        />
         <Card
-          title="Weekly schedule"
-          subtitle="Scheduling is enabled in the server deployment settings, rather than by public visitors."
+          title="Schedule"
+          subtitle="Set in the server deployment by an administrator."
         >
-          <p>
+          <p style={{ marginTop: 0 }}>
             {data.schedule.enabled
-              ? `Enabled: ${data.schedule.when}, from that Sunday's ECMWF run.`
+              ? `On: ${data.schedule.when}. Missed weeks are not replayed; a forecaster can run any week by hand on the Operations page.`
               : integrations.data?.coordinator?.configured
-                ? "Started by n8n (above); the service's own schedule is off."
-                : "Off: connect n8n (above), or switch the service's schedule on in the backend deployment."}
+                ? "Started by n8n; the service's own schedule is off."
+                : "Off: nothing runs on its own. An administrator can switch the schedule on in the backend deployment."}
           </p>
-          {data.schedule.next_due && (
-            <p>Next weekly run: {dateTime(data.schedule.next_due)}</p>
-          )}
-          {data.schedule.enabled && data.schedule.verification && (
-            <p>
-              Verification: {data.schedule.verification.toLowerCase()}, the
-              weeks that have ended are verified against CHIRPS (about two days
-              after a week ends).
-            </p>
-          )}
-          <p>
-            One durable task per week. Restarts reuse its task record; missed
-            weeks are not replayed. A forecaster can still run the cycle at any
-            time on the Operations page, for the latest Sunday or a chosen day.
-          </p>
+          <Coordination
+            coordinator={integrations.data?.coordinator}
+            staff={staff}
+            scheduled={data.schedule.enabled}
+            onSent={integrations.reload}
+          />
         </Card>
-        {!!data.alerts.length && (
-          <Card title="Needs attention">
-            <ul>
-              {data.alerts.map((alert, i) => (
-                <li key={`${alert.code}-${i}`}>
-                  {alert.message}
-                  {alert.operation_id && (
-                    <>
-                      {" "}
-                      <Link href="/data/runs">Open task logs →</Link>
-                    </>
-                  )}
-                  {alert.retry_at && <> Retry at {dateTime(alert.retry_at)}.</>}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
       </div>
     </div>
   );

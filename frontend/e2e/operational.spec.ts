@@ -273,14 +273,15 @@ test("past weeks are forecast and verified, and the correlation map appears", as
   await expect(observed.getByText(/\(against /)).toHaveCount(0);
   // Under the maps: the week's means and scores, and its chance of a wet week.
   await expect(
-    observed.getByRole("columnheader", { name: "Observed mean" }),
+    observed.getByRole("columnheader", { name: "Observed total" }),
   ).toBeVisible();
-  // The week's chance of a wet week sits in a closed section for forecasters.
-  const chances = await unfold(page, /For forecasters: chance of a wet week/);
+  // The chance of a wet week is scored once, on the Verification page.
   await expect(
-    chances.getByRole("img", { name: /Reliability diagram/ }),
+    observed.getByRole("link", { name: "Verification page" }),
   ).toBeVisible();
-  await expect(chances.getByRole("img", { name: /ROC curve/ })).toBeVisible();
+  await expect(
+    observed.locator(".stat").filter({ hasText: "Forecast total" }),
+  ).toHaveCount(1);
   if (process.env.SCREENSHOTS)
     await observed.screenshot({
       path: `${process.env.SCREENSHOTS}/observed.png`,

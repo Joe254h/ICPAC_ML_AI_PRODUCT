@@ -1,19 +1,11 @@
 "use client";
 /** The member states as cards, wettest first, each with a bar in its rainfall class. */
 import Link from "next/link";
-import { RAIN_CLASSES } from "@/components/forecast-map";
+import { rainClasses, rainColour } from "@/components/forecast-map";
 import { countrySlug } from "@/features/routes";
 import { primaryOf } from "@/features/operational/shared";
 import { num } from "@/lib/format";
 import type { ForecastDetail } from "@/types/operational";
-
-const CLASS_EDGES = [1, 10, 30, 50, 100, 200];
-
-/** The bulletin colour class of an amount (mm). */
-export function rainColour(mm: number): string {
-  const index = CLASS_EDGES.filter((edge) => mm >= edge).length;
-  return RAIN_CLASSES[index][0];
-}
 
 export default function CountryCards({ detail }: { detail: ForecastDetail }) {
   const layer = primaryOf(detail);
@@ -40,7 +32,7 @@ export default function CountryCards({ detail }: { detail: ForecastDetail }) {
               <span
                 style={{
                   width: `${Math.max(4, (100 * stats.mean_mm) / top)}%`,
-                  background: rainColour(stats.mean_mm),
+                  background: rainColour(stats.mean_mm, rainClasses(detail)),
                 }}
               />
             </span>

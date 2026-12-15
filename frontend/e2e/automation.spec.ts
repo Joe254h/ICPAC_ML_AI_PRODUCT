@@ -51,21 +51,19 @@ test("a restored source retry is followed to completion without another submissi
     return route.abort();
   });
   await page.goto("/automations");
-  await expect(page.getByText(/Waiting for retry · 1 attempt/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Workflow running…" }),
-  ).toBeDisabled();
+    page.locator(".stat").filter({ hasText: "Last run" }).locator(".value"),
+  ).toHaveText("Waiting for retry");
+  await expect(page.getByRole("button", { name: "Running…" })).toBeDisabled();
   await expect(
     page.getByText(/Connection interrupted; checking again/),
   ).toBeVisible();
   phase = "waiting";
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Workflow running…" }),
-  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Running…" })).toBeDisabled();
   phase = "complete";
   await expect(
-    page.getByRole("link", { name: "Open prepared bulletin →" }),
+    page.getByRole("link", { name: "Open the prepared bulletin" }),
   ).toBeVisible({ timeout: 30000 });
   expect(submissions).toBe(0);
   expect(polls).toBeGreaterThanOrEqual(3);
@@ -85,16 +83,16 @@ test("the automation page runs the connected workflow without publishing", async
   await page.goto("/automations");
   // The coordinator's state is shown; these tests run without n8n.
   await expect(
-    page.getByRole("heading", { name: "Coordination with n8n", exact: true }),
+    page.getByRole("heading", { name: "Messages to forecasters (n8n)" }),
   ).toBeVisible();
-  await expect(page.getByText("Not connected", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Not connected: optional email/)).toBeVisible();
   // The developer checklist and the unconfigured feeds are no longer on the page.
   await expect(page.getByText("All 20 capabilities")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Prepare forecast and bulletin", exact: true })
     .click();
   await expect(
-    page.getByRole("link", { name: "Open prepared bulletin →" }),
+    page.getByRole("link", { name: "Open the prepared bulletin" }),
   ).toBeVisible({ timeout: 150_000 });
   const after = await page.request
     .get("/api/bulletins")

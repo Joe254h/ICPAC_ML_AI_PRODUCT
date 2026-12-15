@@ -39,10 +39,10 @@ function Body({ detail }: { detail: ForecastDetail }) {
       />
       <div className="stats">
         <Stat
-          label="Region average"
+          label="Total rainfall over the region"
           value={num(totals.mean_mm)}
           unit="mm"
-          hint="the 11 countries together, each counted by its size"
+          hint="the week's rain, averaged over the 11 countries (each counted by its size)"
         />
         <Stat
           label="Wettest country"
@@ -87,11 +87,11 @@ function Body({ detail }: { detail: ForecastDetail }) {
           </table>
         </div>
         <p className="muted-line" style={{ maxWidth: "none" }}>
-          The region average counts each country by its size, so large, mostly
-          dry Sudan weighs more than small, wet Burundi: that is why it sits
-          below the wet countries&apos; averages. Share: the part of all the
-          rain over the region that falls in each country; the shares add up to
-          100%.
+          The region's total rainfall (in mm, like each country's) counts each
+          country by its size, so large, mostly dry Sudan weighs more than
+          small, wet Burundi: that is why it sits below the wet countries&apos;
+          averages. Share: the part of all the rain over the region that falls
+          in each country; the shares add up to 100%.
         </p>
       </Card>
     </>

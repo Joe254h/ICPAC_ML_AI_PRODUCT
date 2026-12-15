@@ -601,6 +601,28 @@ export default function Copilot() {
   const [removing, setRemoving] = useState(false);
   const stream = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  // Like a chat window: the Copilot fills the screen below the header, the page itself
+  // does not scroll, and only the conversation (and the conversation list) scroll.
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = frame.current;
+      if (!el) return;
+      if (window.innerWidth <= 900) {
+        el.style.height = "";
+        return;
+      }
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.height = `${Math.max(480, window.innerHeight - top)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    document.body.classList.add("copilot-open");
+    return () => {
+      window.removeEventListener("resize", fit);
+      document.body.classList.remove("copilot-open");
+    };
+  }, []);
   const fileInput = useRef<HTMLInputElement>(null);
   /** Another model's forecast chosen for upload, with its name and (if undated) week. */
   const [attached, setAttached] = useState<File | null>(null);
@@ -1000,7 +1022,7 @@ export default function Copilot() {
   };
 
   return (
-    <div className="page copilot-page">
+    <div className="page copilot-page" ref={frame}>
       <div className="wrap">
         <PageBanner
           compact

@@ -329,3 +329,28 @@ def test_the_decided_model_issues_the_hybrid_once_the_realtime_input_is_confirme
             # The confirmed run is the one the week keeps: a retry reuses it.
             again = wait(client, client.post("/operations", json=weekly).json(), 600)
             assert again["result"]["forecast_id"] == issued["forecast_id"]
+
+
+def test_coarsely_packed_files_tolerate_their_own_packing_noise(grid, loaded):
+    """Real-time GRIB rainfall is packed in steps (here 0.2 mm): a Week-2 total one step
+    below zero where no rain fell is noise and is floored; a total far below zero (a wrong
+    accumulation) is still refused."""
+    from climate_engine.preprocessing.hybrid7_pc17 import packing_step_mm
+
+    cfg = settings()
+    initialization = date(2023, 7, 3)
+    rain = bundle_inputs.rainfall(initialization)
+    step = 0.0002  # metres
+    rain["tp"].values[:] = np.round(rain["tp"].values / step) * step
+    measured = packing_step_mm(rain["tp"].values[0, 1], 1000.0)
+    assert measured is not None and abs(measured - 0.2) < 1e-9
+    rain["tp"].values[2, 1, 5:9, 5:9] = rain["tp"].values[2, 0, 5:9, 5:9] - step
+    model = loaded["catboost_full"][1]
+    levels = bundle_inputs.pressure(initialization)
+    model.build_features(rain, initialization, grid, cfg, levels)  # one step below: accepted
+    rain["tp"].values[2, 1, 5:9, 5:9] = rain["tp"].values[2, 0, 5:9, 5:9] - 10 * step
+    with pytest.raises(InputContractError) as error:
+        model.build_features(rain, initialization, grid, cfg, levels)
+    assert [c["check"] for c in error.value.checks if c["status"] == "failed"] == [
+        "negative rainfall"
+    ]

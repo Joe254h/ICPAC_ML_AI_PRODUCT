@@ -289,6 +289,15 @@ export type ForecastDetail = ForecastRun & {
   files: Record<string, string>;
   overlays?: Partial<Record<Variant, string>>;
   overlay_bounds?: [number, number, number, number];
+  /** The rainfall colour classes the service draws its maps in (newer services). */
+  rain_classes?: RainClass[];
+};
+
+export type RainClass = {
+  colour: string;
+  label: string;
+  low: number;
+  high: number | null;
 };
 
 /** RMSE, MAE and bias of one layer in the frozen 2022–2024 scores, mm/week. */

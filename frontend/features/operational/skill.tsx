@@ -766,7 +766,10 @@ export function ProbabilisticVerification() {
           )}
           <div className="grid-2">
             <div>
-              <h4 style={{ margin: "0 0 4px" }}>Reliability diagram</h4>
+              <h4 style={{ margin: "0 0 4px" }}>
+                Reliability diagram · Brier score {num(data.brier, 3)} (skill{" "}
+                {num(data.brier_skill, 2)})
+              </h4>
               <Reliability data={data} />
               <p className="muted-line" style={{ maxWidth: "none" }}>
                 How often each chance was given (sharpness):
@@ -774,7 +777,9 @@ export function ProbabilisticVerification() {
               <Sharpness data={data} />
             </div>
             <div>
-              <h4 style={{ margin: "0 0 4px" }}>ROC curve</h4>
+              <h4 style={{ margin: "0 0 4px" }}>
+                ROC curve · area {num(data.auc, 2)}
+              </h4>
               <Roc data={data} />
             </div>
           </div>
@@ -784,6 +789,16 @@ export function ProbabilisticVerification() {
                 Where the Brier score comes from
               </h4>
               <BrierParts data={data} />
+              <p
+                className="formula"
+                style={{ margin: "10px 0 6px", fontSize: 15 }}
+              >
+                Brier score = (1/N) Σ (p − o)², where p is the forecast chance
+                (share of members above the threshold) and o is 1 if the rain
+                passed it, else 0. Brier skill score = 1 − Brier ÷ climatology's
+                score, with climatology's score = ō × (1 − ō) for the observed
+                frequency ō.
+              </p>
               <p className="muted-line" style={{ maxWidth: "none" }}>
                 The Brier score is a single number, not a curve: the average of
                 (chance − what happened)² over every cell and week. It starts
