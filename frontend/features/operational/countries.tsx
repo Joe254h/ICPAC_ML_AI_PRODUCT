@@ -40,9 +40,15 @@ function Body({ detail }: { detail: ForecastDetail }) {
       <div className="stats">
         <Stat
           label="Total rainfall over the region"
+          value={num(totals.volume_km3, 0)}
+          unit="billion m³"
+          hint="all the rain the 11 countries get in the week"
+        />
+        <Stat
+          label="Average rainfall"
           value={num(totals.mean_mm)}
           unit="mm"
-          hint="the week's rain, averaged over the 11 countries (each counted by its size)"
+          hint="that total spread evenly over the region (each country counted by its size)"
         />
         <Stat
           label="Wettest country"

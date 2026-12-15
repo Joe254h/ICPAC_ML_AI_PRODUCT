@@ -22,6 +22,7 @@ import {
 import ObservedComparison from "@/features/operational/observed";
 import type { PageProps } from "@/features/view";
 import { SERIES, num, weekPeriod } from "@/lib/format";
+import { regionTotals } from "@/lib/region";
 import { mutate, request } from "@/services/api";
 import { useApi } from "@/services/hooks";
 import { useStaff } from "@/services/staff";
@@ -223,6 +224,12 @@ function Body({
   const wettest = [...detail.countries].sort(
     (a, b) => (b[primary]?.mean_mm ?? 0) - (a[primary]?.mean_mm ?? 0),
   )[0];
+  const total = regionTotals(
+    detail.countries.map((r) => ({
+      country: r.country,
+      mean_mm: r[primary]?.mean_mm,
+    })),
+  );
   const peak = [...detail.countries].sort(
     (a, b) => (b[primary]?.max_mm ?? 0) - (a[primary]?.max_mm ?? 0),
   )[0];
@@ -286,9 +293,15 @@ function Body({
       <div className="stats">
         <Stat
           label="Total rainfall forecast"
+          value={num(total.volume_km3, 0)}
+          unit="billion m³"
+          hint={`All the rain over the 11 countries in the week (days 8–14) · ${SERIES[primary].label}`}
+        />
+        <Stat
+          label="Average rainfall"
           value={num(means[primary])}
           unit="mm"
-          hint={`Rain over the week (days 8–14), averaged over the 11 countries · ${SERIES[primary].label}`}
+          hint="That total spread evenly over the region"
         />
         <Stat
           label="Wettest country"

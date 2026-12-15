@@ -17,23 +17,43 @@ from chatbot.tone import TONE_RULES, tidy, tone_problems
 
 MONTHS = ("January February March April May June July August September October "
           "November December").split()  # fmt: skip
-MAX_WORDS = 70
+MAX_WORDS = 95
 
 SYSTEM = (
     "You are an ICPAC forecaster telling farmers, water managers and disaster officers how "
     "next week's rainfall compares with what is normal for this time of year. Write at most "
-    "two plain sentences, at most 60 words in all: say where rain is expected to be above "
+    "three plain sentences, at most 80 words in all: say where rain is expected to be above "
     "normal, where below normal, and that the areas marked often dry usually get little or no "
     "rain in this week of the year. Name the week by its dates (forecast_week), never by a "
-    "different month. Use only the countries and numbers given, written as given. "
+    "different month. When the archive facts show the forecast was too wet in most recent "
+    "verified weeks, add that an above-normal signal may be overstated, with those numbers. Use only the countries and numbers given, written as given. "
     "Return the sentences only.\n\n" + TONE_RULES
 )
 
 _cache: dict[str, dict[str, str]] = {}
 
 
-def facts(detail: dict[str, Any]) -> dict[str, Any] | None:
-    """The comparison as facts; None when the forecast was made without the climatology."""
+def archive_facts(history: dict[str, Any] | None, limit: int = 8) -> dict[str, Any]:
+    """How the issued forecast did in the most recent verified weeks of the archive: how
+    many weeks were too wet, and the mean bias (forecast minus CHIRPS) over the region."""
+    weeks = [w for w in (history or {}).get("weeks") or []][-limit:]
+    biases = []
+    for week in weeks:
+        bias = week.get(f"{week.get('issued_layer') or 'mbc'}_bias_mm")
+        if isinstance(bias, (int, float)):
+            biases.append(float(bias))
+    if not biases:
+        return {}
+    return {
+        "recent_weeks_verified": len(biases),
+        "recent_weeks_too_wet": sum(b > 0.5 for b in biases),
+        "recent_mean_bias_mm": round(sum(biases) / len(biases), 1),
+    }
+
+
+def facts(detail: dict[str, Any], history: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The comparison as facts, with the archive's recent record; None when the forecast
+    was made without the climatology."""
     interpretation = detail.get("interpretation") or {}
     anomaly = interpretation.get("anomaly") or {}
     category = interpretation.get("category") or {}
@@ -74,6 +94,7 @@ def facts(detail: dict[str, Any]) -> dict[str, Any] | None:
         "countries_below_normal": groups["below normal"],
         "countries_near_normal": groups["near normal"],
         "countries": countries,
+        **archive_facts(history),
     }
 
 
@@ -111,10 +132,18 @@ def computed(f: dict[str, Any]) -> str:
     if f["countries_near_normal"]:
         parts.append(f"near normal in {_list(f['countries_near_normal'])}")
     second = ("Rain is mostly " + "; ".join(parts) + ". ") if parts else ""
-    return (
+    text = (
         f"{first}. {second}{f['region_often_dry_pct']}% of the region is often dry at this "
         "time of year and gets no category."
     )
+    n, wet = f.get("recent_weeks_verified"), f.get("recent_weeks_too_wet")
+    if n and wet is not None and wet > n / 2:
+        text += (
+            f" The forecast was too wet in {wet} of the last {n} verified weeks "
+            f"(by {f['recent_mean_bias_mm']:.1f} mm on average), so above-normal may be "
+            "overstated."
+        )
+    return text
 
 
 def _known(f: dict[str, Any]) -> list[float]:
@@ -132,16 +161,18 @@ def problems(text: str, f: dict[str, Any]) -> list[str]:
         issues.append("numbers not in the facts: " + ", ".join(missing))
     if len(text.split()) > MAX_WORDS:
         issues.append("too long")
-    if text.count(". ") > 1 or "\n" in text:
-        issues.append("more than two sentences")
+    if text.count(". ") > 2 or "\n" in text:
+        issues.append("more than three sentences")
     issues += tone_problems(text)
     return issues
 
 
-def explain(detail: dict[str, Any], model: Any = None) -> dict[str, str] | None:
+def explain(
+    detail: dict[str, Any], model: Any = None, history: dict[str, Any] | None = None
+) -> dict[str, str] | None:
     """{text, by}: the AI service's sentences when they pass every check, else computed.
     None when the forecast was not compared with normal."""
-    f = facts(detail)
+    f = facts(detail, history)
     if f is None:
         return None
     key = json.dumps(f, sort_keys=True)

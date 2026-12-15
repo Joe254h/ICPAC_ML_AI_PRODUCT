@@ -185,3 +185,24 @@ def test_the_weekly_normal_builder_pools_each_weeks_7_day_totals():
     assert stats["mean_mmweek"].shape == (climatology.WEEKS, 3)
     assert np.allclose(stats["mean_mmweek"], 7.0) and np.allclose(stats["p90_mmweek"], 7.0)
     assert (stats["cases"][0] == 20).all()
+
+
+def test_the_normal_note_checks_the_archive(env, fast_maps, tmp_path, monkeypatch):
+    """The note weighs the archive: when the forecast ran too wet in most recent verified
+    weeks, it says an above-normal signal may be overstated, with those numbers."""
+    from chatbot import normal_note
+
+    path = write(tmp_path / "clim.npz", env.grid.domain_cells.size)
+    monkeypatch.setenv("WEEK2_CLIMATOLOGY_PATH", str(path))
+    record = run(env)
+    detail = env.client.get(f"/forecasts/{record['forecast_id']}").json()
+    history = {
+        "weeks": [{"issued_layer": "hybrid", "hybrid_bias_mm": b} for b in (3.0, 2.0, -1.0, 4.0)]
+    }
+    f = normal_note.facts(detail, history)
+    assert f is not None and f["recent_weeks_verified"] == 4 and f["recent_weeks_too_wet"] == 3
+    assert f["recent_mean_bias_mm"] == 2.0
+    normal_note._cache.clear()
+    text = normal_note.explain(detail, model=None, history=history)
+    assert text is not None and "too wet in 3 of the last 4 verified weeks" in text["text"]
+    assert normal_note.facts(detail, None) is not None  # no archive: the note still stands
