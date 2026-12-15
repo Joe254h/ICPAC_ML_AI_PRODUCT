@@ -373,8 +373,13 @@ def install(app: FastAPI, dependency) -> None:
         computed; empty when the forecast was made without the climatology."""
         from chatbot import normal_note
 
-        detail = ForecastService(platform).get(forecast_id)
-        return normal_note.explain(detail) or {"text": "", "by": "none"}
+        service = ForecastService(platform)
+        detail = service.get(forecast_id)
+        try:  # the archive's record of recent weeks, when there is one
+            history = service.history(None)
+        except Exception:  # noqa: BLE001 - the note stands without it
+            history = None
+        return normal_note.explain(detail, history=history) or {"text": "", "by": "none"}
 
     @app.get("/forecasts/{forecast_id}/maps/explanation")
     def forecast_maps_explanation(
