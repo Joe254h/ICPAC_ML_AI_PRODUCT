@@ -293,15 +293,15 @@ function Body({
       <div className="stats">
         <Stat
           label="Total rainfall forecast"
-          value={num(total.volume_km3, 0)}
-          unit="billion m³"
-          hint={`All the rain over the 11 countries in the week (days 8–14) · ${SERIES[primary].label}`}
+          value={num(total.sum_mm)}
+          unit="mm"
+          hint={`The 11 countries' averages added up, week of days 8–14 · ${SERIES[primary].label}`}
         />
         <Stat
           label="Average rainfall"
-          value={num(means[primary])}
+          value={num(total.country_mean_mm)}
           unit="mm"
-          hint="That total spread evenly over the region"
+          hint={`That total ÷ 11 countries. Counting each country by its size: ${num(means[primary])} mm`}
         />
         <Stat
           label="Wettest country"

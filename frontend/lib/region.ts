@@ -29,6 +29,9 @@ export function regionTotals(rows: { country: string; mean_mm?: number }[]): {
   area_km2: number;
   volume_km3: number;
   mean_mm: number;
+  /** The 11 country averages added up (mm), and that sum over the number of countries. */
+  sum_mm: number;
+  country_mean_mm: number;
 } {
   const held = rows
     .filter((r) => r.mean_mm != null && COUNTRY_AREA_KM2[r.country])
@@ -48,5 +51,9 @@ export function regionTotals(rows: { country: string; mean_mm?: number }[]): {
     area_km2: area,
     volume_km3: volume,
     mean_mm: area ? (volume * 1e6) / area : 0,
+    sum_mm: held.reduce((a, r) => a + r.mean_mm, 0),
+    country_mean_mm: held.length
+      ? held.reduce((a, r) => a + r.mean_mm, 0) / held.length
+      : 0,
   };
 }
