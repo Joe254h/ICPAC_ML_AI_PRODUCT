@@ -39,16 +39,16 @@ function Body({ detail }: { detail: ForecastDetail }) {
       />
       <div className="stats">
         <Stat
-          label="Total rainfall over the region"
-          value={num(totals.volume_km3, 0)}
-          unit="billion m³"
-          hint="all the rain the 11 countries get in the week"
+          label="Total rainfall forecast"
+          value={num(totals.sum_mm)}
+          unit="mm"
+          hint="the 11 countries' averages added up"
         />
         <Stat
           label="Average rainfall"
-          value={num(totals.mean_mm)}
+          value={num(totals.country_mean_mm)}
           unit="mm"
-          hint="that total spread evenly over the region (each country counted by its size)"
+          hint={`that total ÷ 11 countries. Counting each country by its size: ${num(totals.mean_mm)} mm`}
         />
         <Stat
           label="Wettest country"
@@ -84,8 +84,10 @@ function Body({ detail }: { detail: ForecastDetail }) {
                 </tr>
               ))}
               <tr>
-                <td className="strong">All 11 member states</td>
-                <td className="num strong">{num(totals.mean_mm)}</td>
+                <td className="strong">
+                  All 11 member states (total {num(totals.sum_mm)} mm)
+                </td>
+                <td className="num strong">{num(totals.country_mean_mm)}</td>
                 <td className="num">{num(highest, 0)}</td>
                 <td className="num strong">100%</td>
               </tr>
@@ -93,11 +95,11 @@ function Body({ detail }: { detail: ForecastDetail }) {
           </table>
         </div>
         <p className="muted-line" style={{ maxWidth: "none" }}>
-          The region's total rainfall (in mm, like each country's) counts each
-          country by its size, so large, mostly dry Sudan weighs more than
-          small, wet Burundi: that is why it sits below the wet countries&apos;
-          averages. Share: the part of all the rain over the region that falls
-          in each country; the shares add up to 100%.
+          Total: the 11 country averages added up. Average: that total ÷ 11.
+          Counting each country by its size instead gives {num(totals.mean_mm)}{" "}
+          mm, lower because large, mostly dry Sudan weighs more than small, wet
+          Burundi. Share: the part of all the rain over the region that falls in
+          each country.
         </p>
       </Card>
     </>
