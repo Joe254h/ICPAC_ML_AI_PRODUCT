@@ -223,6 +223,9 @@ function Body({
   const wettest = [...detail.countries].sort(
     (a, b) => (b[primary]?.mean_mm ?? 0) - (a[primary]?.mean_mm ?? 0),
   )[0];
+  const peak = [...detail.countries].sort(
+    (a, b) => (b[primary]?.max_mm ?? 0) - (a[primary]?.max_mm ?? 0),
+  )[0];
   const hybrid = detail.products?.hybrid;
   const { current } = useApp();
   // A forecast from the earlier model: what it was waiting for no longer applies.
@@ -282,10 +285,10 @@ function Body({
       )}
       <div className="stats">
         <Stat
-          label={`Week-2 total · ${SERIES[primary].label}`}
+          label="Total rainfall forecast"
           value={num(means[primary])}
           unit="mm"
-          hint="Averaged over the 11 countries"
+          hint={`Rain over the week (days 8–14), averaged over the 11 countries · ${SERIES[primary].label}`}
         />
         <Stat
           label="Wettest country"
@@ -296,6 +299,12 @@ function Body({
               : undefined
           }
           tone="amber"
+        />
+        <Stat
+          label="Highest total locally"
+          value={num(peak?.[primary]?.max_mm, 0)}
+          unit="mm"
+          hint={peak ? `in ${peak.country}` : undefined}
         />
       </div>
       <Card title="Rainfall outlook">

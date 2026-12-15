@@ -90,11 +90,49 @@ class Scale:
     labels: tuple[str, ...] | None = None
 
 
-# Reference colour classes (sampled from the reference maps' colour bars).
+# Week-2 rainfall classes: finer below 50 mm, where most of the region's weeks fall, and an
+# ordered palette from dry (grey, sand) through greens to blues and purple for heavy rain.
+# The bulletin's wording classes (light < 50, moderate 50-200, heavy > 200 mm) are edges.
 RAINFALL = Scale(
-    (0.0, 1.0, 10.0, 30.0, 50.0, 100.0, 200.0, math.inf),
-    ("#d8d8d8", "#ffa500", "#ffff00", "#caff70", "#00ff00", "#66cd00", "#228b22"),
+    (0.0, 1.0, 5.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0, 150.0, 200.0, math.inf),
+    (
+        "#e4e4e4",  # below 1 mm: dry
+        "#f6e8c3",
+        "#e3cf86",
+        "#c7e29a",
+        "#8fd18a",
+        "#4fb877",
+        "#2a9d8f",
+        "#2878b5",
+        "#3b4fa6",
+        "#5b2d8f",
+        "#8e1a7a",  # above 200 mm
+    ),
 )
+
+
+def rainfall_classes() -> list[dict]:
+    """The rainfall classes for a legend: colour, label and edges (mm)."""
+    levels = RAINFALL.levels
+    out = []
+    for i, colour in enumerate(RAINFALL.colors):
+        low, high = levels[i], levels[i + 1]
+        label = (
+            f"Below {low if i else high:g} mm"
+            if i == 0
+            else f"Above {low:g} mm"
+            if math.isinf(high)
+            else f"{low:g} – {high:g} mm"
+        )
+        out.append(
+            {
+                "colour": colour,
+                "label": label,
+                "low": low,
+                "high": None if math.isinf(high) else high,
+            }
+        )
+    return out
 
 
 # The forecast against the 2005-2021 Week-2 climatology: the tercile category, and where no

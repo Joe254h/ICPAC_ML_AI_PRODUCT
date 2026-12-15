@@ -342,7 +342,8 @@ def test_coarsely_packed_files_tolerate_their_own_packing_noise(grid, loaded):
     rain = bundle_inputs.rainfall(initialization)
     step = 0.0002  # metres
     rain["tp"].values[:] = np.round(rain["tp"].values / step) * step
-    assert abs(packing_step_mm(rain["tp"].values[0, 1], 1000.0) - 0.2) < 1e-9
+    measured = packing_step_mm(rain["tp"].values[0, 1], 1000.0)
+    assert measured is not None and abs(measured - 0.2) < 1e-9
     rain["tp"].values[2, 1, 5:9, 5:9] = rain["tp"].values[2, 0, 5:9, 5:9] - step
     model = loaded["catboost_full"][1]
     levels = bundle_inputs.pressure(initialization)

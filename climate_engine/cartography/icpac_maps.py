@@ -145,8 +145,20 @@ STYLES: dict[str, Style] = {
         "discrete",
         0.0,
         500.0,
-        levels=(0.0, 1.0, 10.0, 30.0, 50.0, 100.0, 200.0, 500.0),
-        palette=("#d9d9d9", "#ffa500", "#ffff00", "#caff70", "#00ff00", "#66cd00", "#228b22"),
+        levels=(0.0, 1.0, 5.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0, 150.0, 200.0, 500.0),
+        palette=(
+            "#e4e4e4",
+            "#f6e8c3",
+            "#e3cf86",
+            "#c7e29a",
+            "#8fd18a",
+            "#4fb877",
+            "#2a9d8f",
+            "#2878b5",
+            "#3b4fa6",
+            "#5b2d8f",
+            "#8e1a7a",
+        ),
     ),
     "residual": Style(
         "BrBG", "CatBoost residual: CHIRPS − MBC (mm/week)", "diverging", provisional=True

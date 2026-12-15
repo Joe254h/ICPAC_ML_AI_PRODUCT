@@ -10,10 +10,10 @@ import RainMap, { LegendBar } from "@/components/rain-map";
 import {
   FORECAST_CREDIT,
   LAYERS,
-  RAIN_CLASSES,
+  rainClasses,
+  rainColour,
   useForecastHover,
 } from "@/components/forecast-map";
-import { rainColour } from "@/components/country-cards";
 import { countrySlug } from "@/features/routes";
 import { useTheme } from "@/lib/theme";
 import { useApp } from "@/components/shell";
@@ -48,14 +48,16 @@ function useBulletin(detail?: ForecastDetail) {
 // ------------------------------------------------------------------ hero
 
 /** Legend labels as short ranges: "<1", "1–10" … ">200". */
-const LEGEND = RAIN_CLASSES.map(([colour, label]) => [
-  colour,
-  label
-    .replace(" mm", "")
-    .replace("Below ", "<")
-    .replace("Above ", ">")
-    .replace(" – ", "–"),
-]) as [string, string][];
+function legendOf(detail: ForecastDetail): [string, string][] {
+  return rainClasses(detail).map(({ colour, label }) => [
+    colour,
+    label
+      .replace(" mm", "")
+      .replace("Below ", "<")
+      .replace("Above ", ">")
+      .replace(" – ", "–"),
+  ]);
+}
 
 function OutlookHero({
   latest,
@@ -194,7 +196,7 @@ function OutlookHero({
             <LegendBar
               title="Total rainfall"
               unit="mm per week"
-              classes={LEGEND}
+              classes={legendOf(detail)}
             />
           </figcaption>
         </figure>
@@ -303,7 +305,10 @@ function CountryRanking({ detail }: { detail: ForecastDetail }) {
                     <span
                       style={{
                         width: `${Math.max(4, (100 * stats.mean_mm) / top)}%`,
-                        background: rainColour(stats.mean_mm),
+                        background: rainColour(
+                          stats.mean_mm,
+                          rainClasses(detail),
+                        ),
                       }}
                     />
                   </span>

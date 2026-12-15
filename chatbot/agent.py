@@ -1162,18 +1162,29 @@ class ToolBox:
             url += f"&country={country.replace(' ', '%20')}"
             place = country
         alt = f"{LAYER_NAMES[chosen]} rainfall for {place}, {_period(detail)}"
-        self.images = [{"url": url, "alt": alt}]
-        self.links = [{"label": "Open the forecast", "url": "/forecasts"}]
-        return {"shown": alt}
+        # Every map asked for in the turn is kept, each with a link to its own forecast page.
+        if all(image["url"] != url for image in self.images):
+            self.images = [*self.images, {"url": url, "alt": alt}]
+        page = f"/forecasts?id={detail['forecast_id']}"
+        if all(link["url"] != page for link in self.links):
+            self.links = [
+                *self.links,
+                {"label": f"Open the forecast for {_period(detail)}", "url": page},
+            ]
+        return {"shown": alt, "forecast_page": page}
 
     def _get_forecast_history(self, country: str = "Greater Horn of Africa") -> dict[str, Any]:
         region = _country_key(country) == "GHA"
         history = self.forecasts.history(None if region else country)
         if not history["weeks"]:
             raise ToolError("No forecast week has been verified yet.")
+        for week in history["weeks"]:
+            week["forecast_page"] = f"/forecasts?id={week['forecast_id']}"
         return {
             **history,
-            "note": "Each row is one week's forecast (Sunday run) against what fell. bias_mm "
+            "note": "Each row is one week's forecast (Sunday run) against what fell. Each week's "
+            "page on this service is its forecast_page; show_map for a week also adds a link to it "
+            "under the answer. bias_mm "
             "is forecast minus observed (positive: too wet). heavy_rain_caught_pct is the share "
             "of the area that got 50 mm or more which the forecast also gave 50 mm or more. "
             "Observed datasets differ from each other.",

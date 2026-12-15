@@ -1222,6 +1222,23 @@ select.input,
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
 }
+/* The layer choice above the map, in one row. */
+.layer-panel.layer-bar {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 4px;
+  box-shadow: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.layer-bar .layer-panel-title {
+  padding: 0 8px;
+}
 .layer-panel-title {
   padding: 0 8px 4px;
   font: 600 11.5px var(--font-body);
@@ -1503,6 +1520,37 @@ select.input,
   visibility: hidden;
   opacity: 0;
   border-width: 0;
+}
+
+/* A fixed window on wide screens: only the messages and the conversation list scroll. */
+@media (min-width: 901px) {
+  body.copilot-open {
+    overflow: hidden;
+  }
+  body.copilot-open .site-footer {
+    display: none;
+  }
+  .copilot-page {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .copilot-page .wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .copilot-page .copilot {
+    flex: 1;
+    min-height: 0;
+  }
+  .copilot-page .copilot-history,
+  .copilot-page .chat-card {
+    height: 100%;
+  }
 }
 
 /* conversations */

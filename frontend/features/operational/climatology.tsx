@@ -65,7 +65,16 @@ function Body({ detail }: { detail: ForecastDetail }) {
       probe.onload = probe.onerror = null;
     };
   }, [normalUrl]);
-  const view = normalOk === false ? "category" : chosen;
+  const view = chosen;
+  // An older service cannot draw the normal map: the site's own normal map for the month
+  // the forecast was issued in (the basis that service compares with) is shown instead.
+  const month = String(
+    new Date(detail.initialization).getUTCMonth() + 1,
+  ).padStart(2, "0");
+  const mapSrc =
+    view === "normal" && normalOk === false
+      ? `/climatology/normal-month-${month}.png`
+      : `/api/forecasts/${detail.forecast_id}/map?layer=${view}`;
   const available = category?.status === "available";
   const note = useApi<{ text: string; by: string }>(
     available ? `/forecasts/${detail.forecast_id}/normal/explanation` : null,
@@ -152,8 +161,6 @@ function Body({ detail }: { detail: ForecastDetail }) {
               {
                 value: "normal",
                 label: "Normal for this week",
-                disabled: normalOk === false,
-                title: "available once the service is updated",
               },
               { value: "category", label: "Forecast compared with normal" },
             ]}
@@ -162,7 +169,7 @@ function Body({ detail }: { detail: ForecastDetail }) {
       >
         <div className="grid-2" style={{ alignItems: "start" }}>
           <MapFigure
-            src={`/api/forecasts/${detail.forecast_id}/map?layer=${view}`}
+            src={mapSrc}
             alt={
               view === "normal"
                 ? `Map of the normal rainfall for ${week}`

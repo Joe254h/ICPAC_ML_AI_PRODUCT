@@ -34,6 +34,7 @@ from backend.app.services import operational, retrospective
 from backend.app.services.registry import ModelRegistry, status_at
 from climate_engine import ncio
 from climate_engine.cartography import icpac_maps as maps
+from climate_engine.cartography import weekly_maps
 from climate_engine.core import ROOT, checksum
 from climate_engine.forecasts import ECMWFS2SForecastProvider
 from climate_engine.inputs import chirps, daily_references, ecmwf_opendata
@@ -688,11 +689,13 @@ class ForecastService:
                 for name in ("manifest.json", *packages.package_files(layers))
             },
             "overlays": {
-                layer: f"{base}/overlay?layer={layer}"
+                layer: f"{base}/overlay?layer={layer}&v=2"
                 for layer in ("hybrid", "mbc", "raw")
                 if layer in layers
             },
             "overlay_bounds": self._overlay_bounds(),
+            # The colour classes the maps and overlays are drawn in, for the legends.
+            "rain_classes": weekly_maps.rainfall_classes(),
         }
 
     @staticmethod
@@ -795,7 +798,7 @@ class ForecastService:
         directory = self.directory(forecast_id)
         if layer not in packages.manifest_layers(packages.read_manifest(directory)):
             raise Unavailable(f"Forecast {forecast_id} has no {layer} layer")
-        cache = package_root().parent / "map-previews" / forecast_id / f"overlay-v1-{layer}.png"
+        cache = package_root().parent / "map-previews" / forecast_id / f"overlay-v2-{layer}.png"
         if not cache.exists():
             cache.parent.mkdir(parents=True, exist_ok=True)
             with ncio.open_dataset(self._path(forecast_id, "forecast.nc")) as data:

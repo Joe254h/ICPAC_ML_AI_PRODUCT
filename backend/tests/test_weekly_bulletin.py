@@ -348,16 +348,12 @@ def test_unmapped_or_missing_template_cannot_be_used(inputs, tmp_path):
 
 def test_rainfall_classes_match_the_reference_colour_bar():
     scale = weekly_maps.RAINFALL
-    assert scale.levels[1:-1] == (1.0, 10.0, 30.0, 50.0, 100.0, 200.0)
-    assert scale.colors == (
-        "#d8d8d8",
-        "#ffa500",
-        "#ffff00",
-        "#caff70",
-        "#00ff00",
-        "#66cd00",
-        "#228b22",
-    )
+    assert scale.levels[1:-1] == (1.0, 5.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0, 150.0, 200.0)
+    assert len(scale.colors) == len(scale.levels) - 1 == 11
+    # The bulletin's wording classes (light < 50, moderate 50-200, heavy > 200 mm) are edges.
+    assert {50.0, 200.0} <= set(scale.levels)
+    labels = [c["label"] for c in weekly_maps.rainfall_classes()]
+    assert labels[0] == "Below 1 mm" and labels[-1] == "Above 200 mm"
     style = maps.STYLES["rainfall"]  # the package maps use the same classes
     assert style.levels is not None and style.levels[1:-1] == scale.levels[1:-1]
 
