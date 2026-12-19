@@ -91,22 +91,23 @@ class Scale:
 
 
 # Week-2 rainfall classes: finer below 50 mm, where most of the region's weeks fall, and an
-# ordered palette from dry (grey, sand) through greens to blues and purple for heavy rain.
+# the ICPAC bulletin's own colours (grey, orange, yellow, greens), with lighter and darker
+# shades for the finer classes.
 # The bulletin's wording classes (light < 50, moderate 50-200, heavy > 200 mm) are edges.
 RAINFALL = Scale(
     (0.0, 1.0, 5.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0, 150.0, 200.0, math.inf),
     (
-        "#e4e4e4",  # below 1 mm: dry
-        "#f6e8c3",
-        "#e3cf86",
-        "#c7e29a",
-        "#8fd18a",
-        "#4fb877",
-        "#2a9d8f",
-        "#2878b5",
-        "#3b4fa6",
-        "#5b2d8f",
-        "#8e1a7a",  # above 200 mm
+        "#d8d8d8",  # below 1 mm: dry (the bulletin's grey)
+        "#ffc966",  # 1-5: light orange
+        "#ffa500",  # 5-10: the bulletin's orange
+        "#ffff80",  # 10-20: light yellow
+        "#ffff00",  # 20-30: the bulletin's yellow
+        "#caff70",  # 30-50: the bulletin's light green
+        "#7fff00",  # 50-75
+        "#00e000",  # 75-100
+        "#66cd00",  # 100-150: the bulletin's 100-200 green
+        "#3fa31a",  # 150-200
+        "#228b22",  # above 200 mm: the bulletin's dark green
     ),
 )
 
