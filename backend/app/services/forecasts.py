@@ -689,7 +689,7 @@ class ForecastService:
                 for name in ("manifest.json", *packages.package_files(layers))
             },
             "overlays": {
-                layer: f"{base}/overlay?layer={layer}&v=2"
+                layer: f"{base}/overlay?layer={layer}&v=3"
                 for layer in ("hybrid", "mbc", "raw")
                 if layer in layers
             },
@@ -798,7 +798,7 @@ class ForecastService:
         directory = self.directory(forecast_id)
         if layer not in packages.manifest_layers(packages.read_manifest(directory)):
             raise Unavailable(f"Forecast {forecast_id} has no {layer} layer")
-        cache = package_root().parent / "map-previews" / forecast_id / f"overlay-v2-{layer}.png"
+        cache = package_root().parent / "map-previews" / forecast_id / f"overlay-v3-{layer}.png"
         if not cache.exists():
             cache.parent.mkdir(parents=True, exist_ok=True)
             with ncio.open_dataset(self._path(forecast_id, "forecast.nc")) as data:

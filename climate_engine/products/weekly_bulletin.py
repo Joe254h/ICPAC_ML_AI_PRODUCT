@@ -55,7 +55,7 @@ def earlier_wording() -> bool:
     return wording_before("icpac-weekly-v4")
 
 
-MAP_STYLE = "weekly-v4"  # the map endpoint's style name; a new name busts browser caches
+MAP_STYLE = "weekly-v5"  # the map endpoint's style name; a new name busts browser caches
 REGION = "the region"
 # The reference's classes for the week's total rainfall (mm): name, lower, upper bound.
 CLASSES = (
